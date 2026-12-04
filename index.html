@@ -91,24 +91,57 @@ nav{row-gap:6px}
 dialog{max-width:min(450px,90vw);padding:24px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--bg)}
 dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:22px;padding-right:48px}
 @media(prefers-reduced-motion:reduce){#showcase{transition:none;transform:none}}
+
+.kick span{display:inline-block}
+.identity nav{display:none}
+.open-viewer{position:absolute;inset:0;z-index:2;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:zoom-in}
+.open-viewer:focus-visible{outline-offset:-5px;border-radius:inherit}
+.wrap:has(.expanded){max-width:1600px}
+.hero.expanded{grid-template-columns:minmax(0,1fr);min-height:100svh;padding:0 0 16px;gap:16px;align-content:start}
+.expanded .identity{display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding:18px 0;border-bottom:1px solid var(--line)}
+.expanded .kick{flex:none;margin:0;font-size:clamp(12px,1.15vw,16px);line-height:1;letter-spacing:-.02em}
+.expanded .kick span{display:block;text-transform:capitalize;width:max-content}
+.expanded h1{flex:none;margin:0;font-size:clamp(30px,2.95vw,42px);line-height:1;white-space:nowrap}
+.expanded .role{margin:0;font-size:clamp(14px,1.25vw,18px)}
+.expanded .lede{display:none}
+.expanded nav{display:flex;margin-left:auto;gap:20px}
+.expanded nav a{padding:5px 0;color:var(--ink);text-decoration:underline;text-underline-offset:.25em;text-decoration-color:var(--line)}
+.expanded nav a:hover{text-decoration-color:var(--accent)}
+.expanded #showcase{transition:none;transform:none}
+.expanded .vp{height:clamp(230px,calc(100svh - 166px),1080px);aspect-ratio:auto}
+.expanded .vc{justify-content:center}
+@media(max-width:740px){
+ .expanded .identity{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:10px 14px;padding:14px 0}
+ .expanded .role{grid-column:1 / 3}
+ .expanded nav{grid-row:2;grid-column:3;gap:12px;font-size:14px}
+ .expanded h1{grid-column:2 / 4;justify-self:start}
+ .expanded .vp{height:clamp(240px,calc(100svh - 190px),900px)}
+}
+@media(max-width:410px){
+ .wrap:has(.expanded){padding-inline:12px}
+ .expanded .identity{column-gap:8px}
+ .expanded .role,.expanded nav{font-size:13px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div class="hero" id="top">
-<div>
-<p class="kick">Engineering portfolio</p>
+<header class="identity">
+<p class="kick"><span>Engineering</span> <span>portfolio</span></p>
 <h1>Arta Razavi</h1>
 <p class="role">Engineering Physics at UBC</p>
 <p class="lede">I’m a third-year student designing, building, and testing my ideas.</p>
-</div>
+<nav aria-label="Portfolio links"><a href="mailto:artarazavi444@gmail.com?subject=R%C3%A9sum%C3%A9%20request">Request résumé</a><a href="mailto:artarazavi444@gmail.com">Contact</a></nav>
+</header>
 <div id="showcase">
-<div class="vp" id="vp"><div class="project-track"><div class="project-slide"><h2 class="project-title">25:1 Dual-Stage Planetary Gearbox</h2></div></div></div>
+<div class="vp" id="vp"><div class="project-track"><div class="project-slide"><h2 class="project-title">25:1 Dual-Stage Planetary Gearbox</h2></div></div><button class="open-viewer" type="button" aria-label="Expand project viewer"></button></div>
 <div class="project-bar">
 <div class="vc"><button id="prev" aria-label="Previous project">‹</button><button id="next" aria-label="Next project">›</button><button id="exp" aria-pressed="false">Explode</button><button id="more">Read more</button></div></div>
 <dialog id="info"><button id="close-info">Close</button><h2></h2><p></p></dialog>
 </div>
 </div>
 </div>
-<script type="module" src="assets/viewer.js"></script></body>
+<script type="module" src="assets/viewer.js"></script>
+<script type="module" src="assets/hero.js"></script></body>
 </html>
