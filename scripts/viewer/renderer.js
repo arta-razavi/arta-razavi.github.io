@@ -94,7 +94,7 @@ function assemblyColor(assembly, name) {
   const {graphite, steel, silver, red} = finishes;
   if (assembly === 'quadcopter') {
     if (/^Battery [12]$|^Arm Mount|Flight Controller/.test(name)) return red;
-    if (/^Arm [1-4]$|Compartment|Nose|Tail/.test(name)) return graphite;
+    if (/^Arm [1-4]$|Compartment|Nose|Tail|Propeller/.test(name)) return graphite;
     if (/Lid|Bed/.test(name)) return steel;
     return silver;
   }
@@ -231,7 +231,7 @@ export async function createRenderer(canvas, models) {
       const pose = project.focus ? displayPose(project,part,amount,phase) : null;
       const rgb = pose ? assemblyColor(project.assembly, part.name) : partColor(part, isAirframe, darkMode);
       if (software) {
-        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost, pose, project.assembly === "gearbox" ? partId : 0);
+        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost, pose, partId);
         continue;
       }
       gl.uniformMatrix4fv(uniforms.modelPose, false, pose?.matrix || identity);

@@ -1,4 +1,4 @@
-import { createPartLabel } from "./viewer/part-label.js";
+import { createPartLabel, partName } from "./viewer/part-label.js";
 import { projects, showcaseTiming } from './projects.js';
 import { readModel } from './viewer/mesh.js';
 import { createRenderer } from './viewer/renderer.js';
@@ -67,7 +67,8 @@ async function start() {
   let dirty = true;
   let lastPick = 0;
   const label = createPartLabel(viewport, () => {
-    if (projects[index].assembly === 'gearbox') invalidate();
+    lastPick = 0;
+    invalidate();
   });
 
   function invalidate() {
@@ -85,9 +86,12 @@ async function start() {
       redraw();
       return;
     }
-    const dt = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
+    const paused = label.active();
+    const elapsed = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
+    if (paused && due && lastTime) due += now - lastTime;
+    const dt = paused ? 0 : elapsed;
     lastTime = now;
-    if (!info.open && !transitioning && now >= idleUntil && !reduced) {
+    if (!paused && !info.open && !transitioning && now >= idleUntil && !reduced) {
       if (boards[index]) {
         due ||= now + showcaseTiming.assembledMs + showcaseTiming.explodedMs + showcaseTiming.reassembledMs;
         if (now >= due) { advanceProject(); return; }
@@ -117,19 +121,19 @@ async function start() {
         }
       }
     }
-    const rotating = !reduced && projects[index].assembly === "gearbox" && !transitioning;
+    const rotating = !reduced && ["gearbox","quadcopter"].includes(projects[index].assembly) && !transitioning && !paused;
     if (rotating) phase += 2.1 * dt;
-    const indexing = !reduced && projects[index].assembly === 'indexer' && !transitioning && amount === 0 && !expanded;
+    const indexing = !reduced && projects[index].assembly === 'indexer' && !transitioning && !paused;
     if (indexing) indexerSeconds += dt;
     const target = Number(expanded);
-    const moving = amount !== target;
+    const moving = !paused && amount !== target;
     // Approach each stage with the gearbox response, including on reversal.
     const { motionStages = [], stageRate = 6 } = projects[index];
     const stop = expanded
       ? motionStages.find(point => point > amount)
       : motionStages.findLast(point => point < amount);
     const goal = stop ?? target;
-    amount = reduced ? target : Math.abs(goal - amount) < .001 ? goal
+    amount = paused ? amount : reduced ? target : Math.abs(goal - amount) < .001 ? goal
       : amount + (goal - amount) * Math.min(1, dt * stageRate);
     if (dirty || rotating || indexing || moving) {
       renderModel();
@@ -144,12 +148,13 @@ async function start() {
     const time = projects[index].assembly === 'indexer' ? indexerSeconds : phase;
     const project = projects[index], parts = models[index].parts;
     renderer.render(project, parts, camera, amount, time, dark.matches);
-    const point = !transitioning && project.assembly === 'gearbox' && label.point();
+    const point = !transitioning && label.point();
     if (point && (reduced || performance.now()-lastPick > 48)) {
       lastPick = performance.now();
       const pixel = point.map((value,i) => Math.floor(value * (i ? canvas.height/viewport.clientHeight : canvas.width/viewport.clientWidth)));
       const id = renderer.render(project, parts, camera, amount, time, dark.matches, pixel);
-      label.show(parts[id-1]?.name, point);
+      const name = parts[id-1]?.name;
+      label.show(partName(project.assembly, name), point);
     }
   }
 
