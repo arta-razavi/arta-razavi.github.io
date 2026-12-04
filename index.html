@@ -117,12 +117,10 @@ dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:
 .expanded .project-title{left:clamp(14px,2vw,32px);right:auto;bottom:22px;max-width:calc(50% - 200px)}
 @container(max-width:880px){.expanded .project-title{max-width:90%;bottom:74px}}
 @media(prefers-reduced-motion:no-preference){
- .expanded .identity::after{animation:draw-divider 560ms 640ms cubic-bezier(.35,0,.2,1) backwards}
- .expanded .identity > :is(.kick,h1,.role,nav){animation:header-arrival 780ms 830ms cubic-bezier(.22,.7,.18,1) backwards}
+ .expanded .identity{animation:header-arrival 1250ms 640ms cubic-bezier(.35,0,.25,1) backwards}
  .expanded .viewer-controls{animation:show-controls 220ms 620ms backwards}
 }
-@keyframes draw-divider{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes header-arrival{from{transform:translateX(100vw)}to{transform:translateX(0)}}
+@keyframes header-arrival{from{transform:translateY(-100%)}to{transform:translateY(0)}}
 @keyframes show-controls{from{opacity:0}to{opacity:1}}
 .expanded #showcase{transition:none;transform:none}
 .expanded .vp{height:clamp(230px,calc(100svh - 116px),1080px);aspect-ratio:auto}
