@@ -161,9 +161,9 @@ async function start() {
     lastTime=now;
     if(!info.open && !transitioning && now>=idleUntil && !reduced){
       if(autoPhase===0){setExpanded(false);autoPhase=1;due=0;}
-      else if(autoPhase===1 && amount===0){due ||= now+4000;if(now>=due){setExpanded(true);autoPhase=2;due=0;}}
-      else if(autoPhase===2 && amount===1){due ||= now+4000;if(now>=due){setExpanded(false);autoPhase=3;due=0;}}
-      else if(autoPhase===3 && amount===0){due ||= now+3000;if(now>=due)switchProject(1);}
+      else if(autoPhase===1 && amount===0){due ||= now+5000;if(now>=due){setExpanded(true);autoPhase=2;due=0;}}
+      else if(autoPhase===2 && amount===1){due ||= now+5000;if(now>=due){setExpanded(false);autoPhase=3;due=0;}}
+      else if(autoPhase===3 && amount===0){due ||= now+4000;if(now>=due)switchProject(1);}
     }
     if(playing && !index)phase+=2.1*dt;
     const target=Number(expanded);
@@ -203,7 +203,7 @@ async function start() {
       gl.drawElements(gl.TRIANGLES,part.indices[1],gl.UNSIGNED_SHORT,0);
     }
     if(software)software.end();
-    if(!panel.classList.contains('ready')){panel.classList.add('ready');idleUntil=now+30000;}
+    if(!panel.classList.contains('ready')) panel.classList.add('ready');
     if(!reduced||target!==amount) redraw();
   }
   function setExpanded(value){

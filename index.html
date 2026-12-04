@@ -80,8 +80,9 @@ nav{row-gap:6px}
 @media(max-width:700px){.portfolio-columns{grid-template-columns:1fr;gap:0}.portfolio-columns section{padding:36px 0}}
 .vp [hidden]{display:none!important}
 .hero{min-height:95vh}@media(max-width:820px){.hero{min-height:auto}}body{overflow-x:clip}
-#showcase{min-width:0;visibility:hidden;opacity:0;transform:translateX(70vw);transition:transform .65s ease-out,opacity .45s}
+#showcase{--corner-radius:20px;min-width:0;visibility:hidden;opacity:0;transform:translateX(70vw);transition:transform .65s ease-out,opacity .45s}
 #showcase.ready{visibility:visible;opacity:1;transform:none}
+#showcase .vp,#showcase .vc button{border-radius:var(--corner-radius)}
 .project-bar{margin-top:12px}.vc{gap:8px}.vc button{min-height:40px}.vc #prev,.vc #next{font-size:22px;line-height:1}
 dialog{max-width:min(450px,90vw);padding:24px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--bg)}
 dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:22px;padding-right:48px}
