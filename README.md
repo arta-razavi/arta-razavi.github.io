@@ -39,4 +39,4 @@ The [viewer controller](scripts/viewer.js) manages the showcase sequence, projec
 
 The gearbox and XP0 use their existing assembly transforms. The [part poses](scripts/viewer/assemblies/poses.js) drive the indexer, watercolor palette, pocket mirror and chopstick jig in the source CAD coordinate system. The civil drawing slide displays both sheets and opens either at full resolution.
 
-The indexer's leaf deflection is a visual approximation sampled from the cam profile. A sampled clearance check found a 0.025 mm interference per side at the keyed carrier fit in the supplied geometry. The palette animation retracts the drawer detents before withdrawal and positions the cup 2.05 mm farther out on its axis to clear the flask shoulder.
+The indexer's leaf deflection is a visual approximation sampled from the cam profile. A sampled clearance check found a 0.025 mm interference per side at the keyed carrier fit in the supplied geometry. The palette keeps the CAD seating position of the flask cup and moves each drawer as a rigid part, including its stops.

@@ -1,9 +1,5 @@
 // Rasterize the same model when a browser cannot create a WebGL context.
 
-function smoothEdge(lo,hi,value) {
-  const w = Math.max(0,Math.min(1,(value-lo)/(hi-lo)));
-  return w*w*(3-2*w);
-}
 
 export function createSoftwareView(canvas) {
   const context = canvas.getContext('2d', {
@@ -42,10 +38,6 @@ export function createSoftwareView(canvas) {
         if (pose.bend) {
           const w = Math.max(0,Math.min(1,(Math.abs(pz)-8)/16));
           pz -= Math.sign(pz)*pose.bend*w*w*(3-2*w);
-        }
-        if (pose.squeeze) {
-          px -= Math.sign(px)*pose.squeeze*smoothEdge(15,24,Math.abs(px))*
-            smoothEdge(29,35,Math.abs(py))*(1-smoothEdge(40,47,Math.abs(py)));
         }
         const x = m[0]*px+m[4]*py+m[8]*pz+m[12];
         const y = m[1]*px+m[5]*py+m[9]*pz+m[13];

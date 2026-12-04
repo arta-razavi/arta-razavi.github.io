@@ -25,7 +25,7 @@ precision highp float;
 in vec3 position;
 uniform vec3 origin, camera;
 uniform mat4 modelPose;
-uniform float springBend, drawerSqueeze;
+uniform float springBend;
 uniform vec2 center, angles;
 uniform float scale, offset, aspect;
 out vec3 surface;
@@ -35,8 +35,6 @@ vec2 rotateY(vec2 p, float a) {
 void main() {
   vec3 p=origin+scale*position;
   p.z-=sign(p.z)*springBend*smoothstep(8.,24.,abs(p.z));
-  p.x-=sign(p.x)*drawerSqueeze*smoothstep(15.,24.,abs(p.x))*
-       smoothstep(29.,35.,abs(p.y))*(1.-smoothstep(40.,47.,abs(p.y)));
   p=(modelPose*vec4(p,1.)).xyz;
   p.xz=rotateY(center+rotateY(p.xz-center,angles.y),angles.x);
   p.y+=offset;
@@ -109,7 +107,7 @@ export async function createRenderer(canvas, models) {
   });
   const software = gl ? null : (await import('./software-view.js')).createSoftwareView(canvas);
   const program = gl ? buildProgram(gl) : null;
-  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint', 'modelPose', 'springBend', 'drawerSqueeze'].map(key => [key, gl.getUniformLocation(program, key)]));
+  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint', 'modelPose', 'springBend'].map(key => [key, gl.getUniformLocation(program, key)]));
   const attribute = gl && gl.getAttribLocation(program, 'position');
   for (const { parts, unpack } of models.filter(Boolean)) {
     const indices = new Map();
@@ -197,7 +195,6 @@ export async function createRenderer(canvas, models) {
         continue;
       }
       gl.uniformMatrix4fv(uniforms.modelPose, false, pose?.matrix || identity);
-      gl.uniform1f(uniforms.drawerSqueeze, pose?.squeeze || 0);
       gl.uniform1f(uniforms.springBend, pose?.bend || 0);
       gl.bindVertexArray(part.vao);
       gl.uniform3fv(uniforms.origin, part.lo);

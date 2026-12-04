@@ -60,17 +60,13 @@ function palette(id, amount) {
       const axial = -2.5*turns - 12*stage(amount,0.65,0.75);
       return {matrix: compose(translate(0,axial,drop),rotateY(-2*Math.PI*turns,-1.10,-32.49))};
     }
-    return {matrix: translate(0,id === 8 ? 2.05+28*strip : 0,drop)};
+    return {matrix: translate(0,id === 8 ? 28*strip : 0,drop)};
   }
   if (id === 10) return {matrix: translate(0,94*strip,0)};
   const lid = compose(translate(-22*separate,0,12*separate),rotateY(-Math.PI*0.90*opening,hingeX,0));
   if (id === 3) return {matrix: compose(lid,translate(0,0,-18*separate))};
   if (id === 4 || id === 5) {
-    // Retract the side detents before they leave their pockets. Release them
-    // only after both tips clear the end of the guide.
-    const slide = stage(amount,0.395,0.72);
-    const squeeze = 1.42*stage(amount,0.36,0.395)*(1-stage(amount,0.72,0.75));
-    return {matrix: compose(lid,translate(0,(id === 4 ? -1 : 1)*104*slide,0)), squeeze};
+    return {matrix: compose(lid,translate(0,(id === 4 ? -1 : 1)*104*strip,0))};
   }
   return {matrix: lid};
 }
