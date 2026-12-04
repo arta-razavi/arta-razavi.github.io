@@ -109,7 +109,7 @@ export function displayPose(project, part, amount, seconds) {
   let matrix = pose.matrix;
   if (part.name.startsWith('Propeller ')) {
     const [x,y] = part.axis;
-    const angle = seconds * (['Propeller 1','Propeller 2'].includes(part.name) ? 1 : -1);
+    const angle = seconds * 6 * (['Propeller 1','Propeller 2'].includes(part.name) ? 1 : -1);
     const c = Math.cos(angle), s = Math.sin(angle);
     matrix = compose(matrix,[c,s,0,0,-s,c,0,0,0,0,1,0,x-c*x+s*y,y-s*x-c*y,0,1]);
   }
