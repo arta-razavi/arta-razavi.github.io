@@ -461,3 +461,19 @@ dialog h2 {
     font-size: 13px;
   }
 }
+
+/* Both civil sheets share one slide; select either sheet to read it at full size. */
+.drawing-board {
+  position: absolute;
+  inset: 5% 4% 17%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2%;
+  align-items: center;
+}
+.drawing-board a { display: grid; min-height: 0; height: 100%; }
+.drawing-board img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.viewer-controls button:disabled { opacity: .38; cursor: default; border-color: var(--line); }
+@container (max-width: 660px) {
+  .drawing-board { grid-template-columns: 1fr; grid-template-rows: repeat(2,minmax(0,1fr)); bottom: 18%; }
+}

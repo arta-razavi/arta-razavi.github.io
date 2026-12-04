@@ -16,6 +16,42 @@ export const projects = [
     camera: { yaw: 0.32, pitch: 0.84, distance: 210 },
     explodedZoom: 0.38,
   },
+  {
+    title: "Indexing Mechanism",
+    description: "Two compliant arms bear against a 24-position cam. The animation approximates their inward deflection from the cam profile as the keyed carrier advances and settles into each detent.",
+    model: "indexer.mesh", assembly: "indexer", focus: [0,-4,0],
+    camera: { yaw: 0.34, pitch: 0.99, distance: 134 }, explodedZoom: 0.42,
+    motionSeconds: 2.8,
+  },
+  {
+    title: "Watercolor Palette",
+    description: "The hinged case holds two sliding drawers and a removable tray. Under the palette, a separate plate covers the flask, threaded cap and cup.",
+    model: "palette.mesh", assembly: "palette", focus: [-5,0,-9], openCenterX: -38,
+    camera: { yaw: 0.88, pitch: 0.78, distance: 275 }, explodedZoom: 1.78,
+    motionSeconds: 6,
+  },
+  {
+    title: "Civil Engineering Drawings",
+    description: "The west elevation sets out the exterior panel layout. The installation section shows how the siding, insulation, furring and flashings meet the existing wall.",
+    drawings: [
+      {file: "west-elevation.webp", title: "1022 Main Street West Elevation"},
+      {file: "installation-section.webp", title: "Installation Section View"},
+    ],
+  },
+  {
+    title: "Pocket Mirror",
+    description: "The two halves close face to face with eight mating pairs of magnets. Opening the unmirrored half reveals the glass and the magnet pockets.",
+    model: "mirror.mesh", assembly: "mirror", focus: [2,0,9.8], openCenterX: 38,
+    camera: { yaw: 0.43, pitch: 0.94, distance: 280 }, explodedZoom: 0.94,
+    motionSeconds: 3.5,
+  },
+  {
+    title: "Chopstick Jig",
+    description: "The two halves register at a dovetail-shaped joint. The vertical release reveals the retaining profile before the halves separate along the jig’s length.",
+    model: "jig.mesh", assembly: "jig", focus: [0,0,-4.5],
+    camera: { yaw: 1.15, pitch: 0.75, distance: 620 }, explodedZoom: 0.12,
+    motionSeconds: 2.8,
+  },
 ];
 
 // Each hold begins when the assembly reaches its requested pose.

@@ -8,9 +8,30 @@ const panel = document.querySelector('#showcase');
 const explode = document.querySelector('#exp');
 const info = document.querySelector('#info');
 
+async function drawingBoard(project) {
+  const board = document.createElement('div');
+  board.className = 'drawing-board';
+  await Promise.all(project.drawings.map(async sheet => {
+    const link = document.createElement('a');
+    link.href = new URL('../assets/'+sheet.file, import.meta.url);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const image = new Image();
+    image.alt = sheet.title;
+    image.src = link.href;
+    link.append(image);
+    board.append(link);
+    await image.decode();
+  }));
+  return board;
+}
+
 async function start() {
   const canvas = document.createElement('canvas');
-  const models = await Promise.all(projects.map(project => readModel(project.model)));
+  const [models, boards] = await Promise.all([
+    Promise.all(projects.map(project => project.model ? readModel(project.model) : null)),
+    Promise.all(projects.map(project => project.drawings ? drawingBoard(project) : null)),
+  ]);
   const renderer = await createRenderer(canvas, models);
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
@@ -20,18 +41,25 @@ async function start() {
   const title = slide.querySelector('.project-title');
   title.textContent = projects[0].title;
   slide.append(canvas);
+  if (boards[0]) {
+    slide.append(boards[0]);
+    canvas.hidden = true;
+    explode.disabled = true;
+  }
   let index = 0;
   let advanceQueued = false;
   let transitioning = false;
   let autoPhase = 'reset';
   let due = 0;
   let idleUntil = 0;
-  const camera = { ...projects[0].camera };
+  const camera = { ...(projects[0].camera || projects.find(project => project.camera).camera) };
+  camera.maxDistance = Math.max(435, camera.distance*2);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dark = matchMedia('(prefers-color-scheme: dark)');
   let expanded = false;
   let amount = 0;
   let phase = 0;
+  let indexerSeconds = 0;
   let frame = 0;
   let visible = true;
   let lastTime = 0;
@@ -55,7 +83,10 @@ async function start() {
     const dt = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
     lastTime = now;
     if (!info.open && !transitioning && now >= idleUntil && !reduced) {
-      if (autoPhase === 'reset') {
+      if (boards[index]) {
+        due ||= now + showcaseTiming.assembledMs + showcaseTiming.explodedMs + showcaseTiming.reassembledMs;
+        if (now >= due) { advanceProject(); return; }
+      } else if (autoPhase === 'reset') {
         setExpanded(false);
         autoPhase = 'assembled';
         due = 0;
@@ -83,10 +114,17 @@ async function start() {
     }
     const rotating = !reduced && projects[index].assembly === "gearbox" && !transitioning;
     if (rotating) phase += 2.1 * dt;
+    const indexing = !reduced && projects[index].assembly === 'indexer' && !transitioning && amount === 0 && !expanded;
+    if (indexing) indexerSeconds += dt;
     const target = Number(expanded);
     const moving = amount !== target;
-    amount = reduced || Math.abs(target - amount) < .001 ? target : amount + (target - amount) * Math.min(1, dt * 6);
-    if (dirty || rotating || moving) {
+    if (projects[index].motionSeconds && !reduced) {
+      const step = dt / projects[index].motionSeconds;
+      amount += Math.sign(target-amount) * Math.min(Math.abs(target-amount),step);
+    } else {
+      amount = reduced || Math.abs(target - amount) < .001 ? target : amount + (target - amount) * Math.min(1, dt * 6);
+    }
+    if (dirty || rotating || indexing || moving) {
       renderModel();
       dirty = false;
     }
@@ -95,7 +133,9 @@ async function start() {
   }
 
   function renderModel() {
-    renderer.render(projects[index], models[index].parts, camera, amount, phase, dark.matches);
+    if (boards[index]) return;
+    const time = projects[index].assembly === 'indexer' ? indexerSeconds : phase;
+    renderer.render(projects[index], models[index].parts, camera, amount, time, dark.matches);
   }
 
   function setExpanded(value) {
@@ -122,18 +162,32 @@ async function start() {
     if (!reduced) {
       outgoing = slide.cloneNode(false);
       outgoing.setAttribute('aria-hidden', 'true');
-      const snapshot = document.createElement('canvas');
-      snapshot.width = canvas.width;
-      snapshot.height = canvas.height;
-      // WebGL may discard its back buffer after compositing. Copy a fresh frame.
-      renderModel();
-      snapshot.getContext('2d').drawImage(canvas, 0, 0);
+      let snapshot;
+      if (boards[index]) {
+        snapshot = boards[index].cloneNode(true);
+        snapshot.inert = true;
+      } else {
+        snapshot = document.createElement('canvas');
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        // WebGL may discard its back buffer after compositing. Copy a fresh frame.
+        renderModel();
+        snapshot.getContext('2d').drawImage(canvas, 0, 0);
+      }
       outgoing.append(title.cloneNode(true), snapshot);
       track.prepend(outgoing);
       slide.style.transform = 'translateX(100%)';
     }
+    boards[index]?.remove();
     index = (index + 1) % models.length;
-    Object.assign(camera, projects[index].camera);
+    canvas.hidden = Boolean(boards[index]);
+    if (boards[index]) slide.append(boards[index]);
+    explode.disabled = Boolean(boards[index]);
+    indexerSeconds = 0;
+    if (projects[index].camera) {
+      Object.assign(camera, projects[index].camera);
+      camera.maxDistance = Math.max(435, camera.distance*2);
+    }
     amount = 0;
     setExpanded(false);
     title.textContent = projects[index].title;

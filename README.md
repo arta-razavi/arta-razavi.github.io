@@ -1,12 +1,12 @@
 # Arta Razavi · Engineering Physics Portfolio
 
-I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate, zoom and explore exploded views of two of my mechanical design projects: a **25:1 dual-stage planetary gearbox** for an autonomous robot arm and the **XP0 UAV airframe**.
+I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate, zoom and explore exploded views of six mechanical assemblies, and presents two civil engineering drawings alongside them.
 
 [Explore the interactive portfolio](https://arta-razavi.github.io/)
 
 ## How the viewer works
 
-The page preloads both assemblies and displays the first project beside the introduction. Selecting the viewer expands the same canvas, preserving the current camera and assembly pose. Each project title travels with its model when the next project slides into view.
+The page preloads the assemblies and drawing sheets and displays the first project beside the introduction. Selecting the viewer expands the same canvas, preserving the current camera and assembly pose. Each project title travels with its model when the next project slides into view.
 
 The automatic showcase holds each assembly for four seconds, shows its exploded view for four seconds, then reassembles it for three seconds before advancing. Interaction pauses the sequence for 30 seconds. Visitors who prefer reduced motion can explore the models manually.
 
@@ -37,4 +37,6 @@ Open [localhost:8000](http://localhost:8000/). GitHub Pages serves the same HTML
 
 The [viewer controller](scripts/viewer.js) manages the showcase sequence, project navigation and details dialog. The [mesh reader](scripts/viewer/mesh.js) decompresses the files in [assets](assets/) and decodes their indexed geometry. The [renderer](scripts/viewer/renderer.js) prepares the geometry once and applies the assembly transforms for each frame. It uses WebGL 2 when available and loads a [Canvas 2D renderer](scripts/viewer/software-view.js) as a fallback. Pointer, touch and keyboard camera controls are in [camera.js](scripts/viewer/camera.js).
 
-The two assemblies have different motion: the gearbox uses gear ratios and axial offsets, while the airframe separates in two stages. A new assembly with different kinematics will need its own transforms in the renderer as well as a project entry and a compatible mesh.
+The gearbox and XP0 use their existing assembly transforms. The [part poses](scripts/viewer/assemblies/poses.js) drive the indexer, watercolor palette, pocket mirror and chopstick jig in the source CAD coordinate system. The civil drawing slide displays both sheets and opens either at full resolution.
+
+The indexer's leaf deflection is a visual approximation sampled from the cam profile. A sampled clearance check found a 0.025 mm interference per side at the keyed carrier fit in the supplied geometry. The palette animation retracts the drawer detents before withdrawal and positions the cup 2.05 mm farther out on its axis to clear the flask shoulder.

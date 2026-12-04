@@ -1,3 +1,5 @@
+import { displayPose, identity } from './assemblies/poses.js';
+
 // Axial displacement at full explosion, keyed by gearbox part name.
 const offsets = {
   'Motor Mount': 108.5,
@@ -22,6 +24,8 @@ const vertexShader = `#version 300 es
 precision highp float;
 in vec3 position;
 uniform vec3 origin, camera;
+uniform mat4 modelPose;
+uniform float springBend, drawerSqueeze;
 uniform vec2 center, angles;
 uniform float scale, offset, aspect;
 out vec3 surface;
@@ -30,6 +34,10 @@ vec2 rotateY(vec2 p, float a) {
 }
 void main() {
   vec3 p=origin+scale*position;
+  p.z-=sign(p.z)*springBend*smoothstep(8.,24.,abs(p.z));
+  p.x-=sign(p.x)*drawerSqueeze*smoothstep(15.,24.,abs(p.x))*
+       smoothstep(29.,35.,abs(p.y))*(1.-smoothstep(40.,47.,abs(p.y)));
+  p=(modelPose*vec4(p,1.)).xyz;
   p.xz=rotateY(center+rotateY(p.xz-center,angles.y),angles.x);
   p.y+=offset;
   surface=vec3(p.x,p.z,-p.y);
@@ -37,7 +45,7 @@ void main() {
   vec3 right=vec3(cos(camera.x),0.,-sin(camera.x));
   vec3 outward=vec3(sin(camera.x)*cos(camera.y),sin(camera.y),cos(camera.x)*cos(camera.y));
   float depth=camera.z-dot(q,outward);
-  gl_Position=vec4(3.487*dot(q,right)/aspect,3.487*dot(q,cross(outward,right)),1.001334*depth-2.001334,depth);
+  gl_Position=vec4(3.487*dot(q,right)/aspect,3.487*dot(q,cross(outward,right)),1.00020002*depth-2.00020002,depth);
 }`;
 
 const fragmentShader = `#version 300 es
@@ -73,6 +81,16 @@ function rotationRatio(name) {
   return 0;
 }
 
+function assemblyColor(assembly,id) {
+  const shell = [0.57,0.65,0.70], metal = [0.76,0.78,0.80], red = [0.83,0.23,0.21];
+  if (assembly === 'indexer') return id === 2 ? red : (id === 3 ? shell : metal);
+  if (assembly === 'mirror') return id === 2 ? [0.80,0.87,0.91] : (id === 1 || id === 11 ? shell : metal);
+  if (assembly === 'jig') return id === 1 ? shell : [0.72,0.55,0.42];
+  if (id === 4 || id === 5) return [0.69,0.46,0.38];
+  if (id === 3 || id === 10 || id === 7) return metal;
+  return id === 9 ? [0.43,0.54,0.55] : shell;
+}
+
 function partColor(part, isAirframe, darkMode) {
   if (isAirframe) {
     if (part.name.startsWith("AR")) return [0.8, 0.22, 0.18];
@@ -91,9 +109,9 @@ export async function createRenderer(canvas, models) {
   });
   const software = gl ? null : (await import('./software-view.js')).createSoftwareView(canvas);
   const program = gl ? buildProgram(gl) : null;
-  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint'].map(key => [key, gl.getUniformLocation(program, key)]));
+  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint', 'modelPose', 'springBend', 'drawerSqueeze'].map(key => [key, gl.getUniformLocation(program, key)]));
   const attribute = gl && gl.getAttribLocation(program, 'position');
-  for (const { parts, unpack } of models) {
+  for (const { parts, unpack } of models.filter(Boolean)) {
     const indices = new Map();
     function upload(target, values) {
       const buffer = gl.createBuffer();
@@ -146,7 +164,8 @@ export async function createRenderer(canvas, models) {
 
   function render(project, parts, { yaw, pitch, distance }, amount, phase, darkMode) {
     const isAirframe = project.assembly === "airframe";
-    const cameraDistance = distance * (1 + project.explodedZoom * amount);
+    const portraitFit = project.focus ? Math.max(1, canvas.height/canvas.width) : 1;
+    const cameraDistance = distance * (1 + project.explodedZoom * amount) * portraitFit;
     if (software) {
       software.begin(yaw, pitch, cameraDistance);
     } else {
@@ -171,11 +190,15 @@ export async function createRenderer(canvas, models) {
       }
       const orbit = part.stage === 1 ? phase / 5 : phase / 25;
       const spin = part.stage ? -(2 / 3) * ((part.stage === 1 ? phase : phase / 5) - orbit) : 0;
-      const rgb = partColor(part, isAirframe, darkMode);
+      const pose = project.focus ? displayPose(project,part,amount,phase) : null;
+      const rgb = pose ? assemblyColor(project.assembly, Number(part.name)) : partColor(part, isAirframe, darkMode);
       if (software) {
-        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost);
+        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost, pose);
         continue;
       }
+      gl.uniformMatrix4fv(uniforms.modelPose, false, pose?.matrix || identity);
+      gl.uniform1f(uniforms.drawerSqueeze, pose?.squeeze || 0);
+      gl.uniform1f(uniforms.springBend, pose?.bend || 0);
       gl.bindVertexArray(part.vao);
       gl.uniform3fv(uniforms.origin, part.lo);
       gl.uniform1f(uniforms.scale, part.scale);

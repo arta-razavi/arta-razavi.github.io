@@ -1,5 +1,10 @@
 // Rasterize the same model when a browser cannot create a WebGL context.
 
+function smoothEdge(lo,hi,value) {
+  const w = Math.max(0,Math.min(1,(value-lo)/(hi-lo)));
+  return w*w*(3-2*w);
+}
+
 export function createSoftwareView(canvas) {
   const context = canvas.getContext('2d', {
     alpha: true
@@ -19,7 +24,7 @@ export function createSoftwareView(canvas) {
     cam = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), distance];
   }
 
-  function draw(part, orbit, spin, slide, rgb, ghost) {
+  function draw(part, orbit, spin, slide, rgb, ghost, pose) {
     const [cy, sy, cp, sp, dist] = cam;
     const co = Math.cos(orbit),
       so = Math.sin(orbit),
@@ -31,13 +36,27 @@ export function createSoftwareView(canvas) {
       screen = part.screen;
     const focal = height * 1.7435;
     for (let i = 0; i < p.length; i += 3) {
-      const x = p[i] * part.scale + x0 - cx,
-        z = p[i + 2] * part.scale + z0 - cz;
+      let px = p[i]*part.scale+x0, py = p[i+1]*part.scale+y0, pz = p[i+2]*part.scale+z0;
+      if (pose) {
+        const m = pose.matrix;
+        if (pose.bend) {
+          const w = Math.max(0,Math.min(1,(Math.abs(pz)-8)/16));
+          pz -= Math.sign(pz)*pose.bend*w*w*(3-2*w);
+        }
+        if (pose.squeeze) {
+          px -= Math.sign(px)*pose.squeeze*smoothEdge(15,24,Math.abs(px))*
+            smoothEdge(29,35,Math.abs(py))*(1-smoothEdge(40,47,Math.abs(py)));
+        }
+        const x = m[0]*px+m[4]*py+m[8]*pz+m[12];
+        const y = m[1]*px+m[5]*py+m[9]*pz+m[13];
+        pz = m[2]*px+m[6]*py+m[10]*pz+m[14]; px=x; py=y;
+      }
+      const x = px-cx, z = pz-cz;
       const u = cs * x + ss * z + cx,
         v = -ss * x + cs * z + cz;
       const wx = co * u + so * v,
         wy = -so * u + co * v,
-        wz = -(p[i + 1] * part.scale + y0 + slide) - 17;
+        wz = -(py+slide) - 17;
       const right = cy * wx - sy * wz,
         radial = sy * wx + cy * wz;
       const inv = 1 / (dist - cp * radial - sp * wy);

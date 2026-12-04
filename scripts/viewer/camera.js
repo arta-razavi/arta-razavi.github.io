@@ -7,7 +7,7 @@ export function bindCameraControls(canvas, camera, redraw) {
   }
 
   function zoom(factor) {
-    camera.distance = Math.max(75, Math.min(435, camera.distance * factor));
+    camera.distance = Math.max(75, Math.min(camera.maxDistance || 435, camera.distance * factor));
     redraw();
   }
   const pointers = new Map();
