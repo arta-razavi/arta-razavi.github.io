@@ -1,0 +1,224 @@
+import { projects, showcaseTiming } from './projects.js';
+import { readModel } from './viewer/mesh.js';
+import { createRenderer } from './viewer/renderer.js';
+import { bindCameraControls } from './viewer/camera.js';
+
+const viewport = document.querySelector('#vp');
+const panel = document.querySelector('#showcase');
+const explode = document.querySelector('#exp');
+const info = document.querySelector('#info');
+
+async function start() {
+  const canvas = document.createElement('canvas');
+  const models = await Promise.all(projects.map(project => readModel(project.model)));
+  const renderer = await createRenderer(canvas, models);
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', projects[0].title);
+  const track = viewport.querySelector('.project-track');
+  const slide = track.querySelector('.project-slide');
+  const title = slide.querySelector('.project-title');
+  title.textContent = projects[0].title;
+  slide.append(canvas);
+  let index = 0;
+  let advanceQueued = false;
+  let transitioning = false;
+  let autoPhase = 'reset';
+  let due = 0;
+  let idleUntil = 0;
+  const camera = { ...projects[0].camera };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let expanded = false;
+  let amount = 0;
+  let phase = 0;
+  let frame = 0;
+  let visible = true;
+  let lastTime = 0;
+  let dirty = true;
+
+  function invalidate() {
+    dirty = true;
+    redraw();
+  }
+
+  function redraw() {
+    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (renderer.software && lastTime && now - lastTime < 50) {
+      redraw();
+      return;
+    }
+    const dt = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
+    lastTime = now;
+    if (!info.open && !transitioning && now >= idleUntil && !reduced) {
+      if (autoPhase === 'reset') {
+        setExpanded(false);
+        autoPhase = 'assembled';
+        due = 0;
+      } else if (autoPhase === 'assembled' && amount === 0) {
+        due ||= now + showcaseTiming.assembledMs;
+        if (now >= due) {
+          setExpanded(true);
+          autoPhase = 'exploded';
+          due = 0;
+        }
+      } else if (autoPhase === 'exploded' && amount === 1) {
+        due ||= now + showcaseTiming.explodedMs;
+        if (now >= due) {
+          setExpanded(false);
+          autoPhase = 'reassembled';
+          due = 0;
+        }
+      } else if (autoPhase === 'reassembled' && amount === 0) {
+        due ||= now + showcaseTiming.reassembledMs;
+        if (now >= due) {
+          advanceProject();
+          return;
+        }
+      }
+    }
+    const rotating = !reduced && projects[index].assembly === "gearbox" && !transitioning;
+    if (rotating) phase += 2.1 * dt;
+    const target = Number(expanded);
+    const moving = amount !== target;
+    amount = reduced || Math.abs(target - amount) < .001 ? target : amount + (target - amount) * Math.min(1, dt * 6);
+    if (dirty || rotating || moving) {
+      renderModel();
+      dirty = false;
+    }
+    if (!panel.classList.contains('ready')) panel.classList.add('ready');
+    if (!reduced || target !== amount) redraw();
+  }
+
+  function renderModel() {
+    renderer.render(projects[index], models[index].parts, camera, amount, phase, dark.matches);
+  }
+
+  function setExpanded(value) {
+    expanded = value;
+    explode.textContent = value ? 'Assemble' : 'Explode';
+    explode.setAttribute('aria-pressed', String(value));
+    redraw();
+  }
+
+  function interaction() {
+    idleUntil = performance.now() + showcaseTiming.resumeAfterInteractionMs;
+    autoPhase = 'reset';
+    due = 0;
+    redraw();
+  }
+
+  async function advanceProject() {
+    if (transitioning) {
+      advanceQueued = true;
+      return;
+    }
+    transitioning = true;
+    let outgoing;
+    if (!reduced) {
+      outgoing = slide.cloneNode(false);
+      outgoing.setAttribute('aria-hidden', 'true');
+      const snapshot = document.createElement('canvas');
+      snapshot.width = canvas.width;
+      snapshot.height = canvas.height;
+      // WebGL may discard its back buffer after compositing. Copy a fresh frame.
+      renderModel();
+      snapshot.getContext('2d').drawImage(canvas, 0, 0);
+      outgoing.append(title.cloneNode(true), snapshot);
+      track.prepend(outgoing);
+      slide.style.transform = 'translateX(100%)';
+    }
+    index = (index + 1) % models.length;
+    Object.assign(camera, projects[index].camera);
+    amount = 0;
+    setExpanded(false);
+    title.textContent = projects[index].title;
+    canvas.setAttribute('aria-label', projects[index].title);
+    renderModel();
+    if (outgoing) {
+      const belt = track.animate([{
+        transform: 'translateX(0)'
+      }, {
+        transform: 'translateX(-100%)'
+      }], {
+        duration: showcaseTiming.slideMs,
+        easing: 'ease-in-out',
+        fill: 'forwards'
+      });
+      await belt.finished.catch(() => {});
+      outgoing.remove();
+      slide.style.transform = '';
+      belt.cancel();
+    }
+    transitioning = false;
+    autoPhase = 'reset';
+    due = 0;
+    redraw();
+    if (advanceQueued) {
+      advanceQueued = false;
+      advanceProject();
+    }
+  }
+
+  for (const event of ['pointerdown', 'keydown', 'wheel', 'click']) {
+    panel.addEventListener(event, interaction, { passive: true });
+  }
+  panel.addEventListener('pointermove', e => {
+    if (e.buttons) interaction();
+  });
+  document.querySelector('#next').onclick = () => advanceProject();
+  explode.onclick = () => setExpanded(!expanded);
+  document.querySelector('#more').onclick = () => {
+    info.querySelector('h2').textContent = projects[index].title;
+    info.querySelector('p').textContent = projects[index].description;
+    info.showModal();
+  };
+  document.querySelector('#close-info').onclick = () => info.close();
+  info.addEventListener('close', interaction);
+  bindCameraControls(canvas, camera, invalidate);
+
+  function resize() {
+    const ratio = renderer.software ? Math.min(devicePixelRatio, 540 / viewport.clientWidth) : Math.min(devicePixelRatio, 2);
+    const width = Math.max(1, Math.round(viewport.clientWidth * ratio));
+    const height = Math.max(1, Math.round(viewport.clientHeight * ratio));
+    if (width === canvas.width && height === canvas.height) return;
+    renderer.resize(width, height);
+    // Resizing clears the canvas, including while the entrance animation is paused.
+    renderModel();
+    dirty = false;
+    redraw();
+  }
+  // Render once after both meshes are prepared. The entrance transform places
+  // the viewport offscreen, so intersection callbacks cannot start this frame.
+  resize();
+  cancelAnimationFrame(frame);
+  frame = 0;
+  draw(performance.now());
+  new ResizeObserver(resize).observe(viewport);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    lastTime = 0;
+    redraw();
+  }).observe(viewport);
+  document.addEventListener('visibilitychange', () => {
+    lastTime = 0;
+    redraw();
+  });
+  dark.addEventListener('change', invalidate);
+  canvas.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(frame);
+    visible = false;
+    canvas.hidden = true;
+    panel.textContent = '3D view interrupted. Reload to try again.';
+  });
+}
+
+start().catch(error => {
+  console.warn(error);
+  panel.textContent = 'The project viewer could not load. Refresh to try again.';
+  panel.classList.add('ready');
+});

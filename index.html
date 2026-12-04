@@ -1,164 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Arta Razavi – Engineering Physics Portfolio</title>
-<style>
-:root{--typeface:"Instrument Sans",system-ui,sans-serif;--type-weight:500;--tracking:-.02em;--bg:#fff;--surface:#f4f4f4;--ink:#0a0a0a;--mute:#666;--line:#d9d9d9;--accent:#d71920;--accent-ink:#fff;--stripe:#ebebeb;color-scheme:light;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0a0a;--surface:#171717;--ink:#fff;--mute:#a6a6a6;--line:#2e2e2e;--accent:#ff4545;--accent-ink:#0a0a0a;--stripe:#1f1f1f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a0a0a;--surface:#171717;--ink:#fff;--mute:#a6a6a6;--line:#2e2e2e;--accent:#ff4545;--accent-ink:#0a0a0a;--stripe:#1f1f1f;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
-*,*::before,*::after{box-sizing:border-box;font-family:var(--typeface);font-weight:var(--type-weight);font-style:normal;letter-spacing:var(--tracking)}
-button,input,select,textarea{color:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
-a{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-img{display:block;max-width:100%}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-header.top{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:16px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
-.logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--ink);font-size:13px;}
-nav{display:flex;gap:24px;font-size:15px;flex-wrap:wrap}nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
-.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:center;padding:48px 0 72px}
-.kick{color:var(--accent);margin:0 0 12px}
-h1{font-size:clamp(46px,8vw,92px);line-height:1;margin:0 0 14px}
-.role{font-size:22px;margin:0 0 16px}.lede{color:var(--mute);max-width:32em;margin:0 0 28px;font-size:18px}
-.btns{display:flex;gap:12px;flex-wrap:wrap}.btn{display:inline-block;padding:11px 20px;border:1px solid var(--ink);text-decoration:none;font-size:15px;border-radius:999px}
-.btn.p{background:var(--accent);border-color:var(--accent);color:var(--ink)}.btn:hover{opacity:.88}
-.vp{position:relative;width:100%;aspect-ratio:1/1.02;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;touch-action:pan-y}
-.vp canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}.vp canvas:active{cursor:grabbing}
-.vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:20px}
-.vc{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
-.vc button,.vc select{color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:999px;cursor:pointer}
-.vc label{display:flex;gap:8px;align-items:center}.vc input[type=range]{accent-color:var(--accent);width:110px}
-.vcap{font-size:14px;margin:8px 0 0}.vcap b{color:var(--accent);}.vcap span{color:var(--mute)}
-section{padding:72px 0;border-top:1px solid var(--line)}
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:28px;flex-wrap:wrap}
-h2{font-size:32px;margin:0;}.sub{color:var(--mute);margin:0 0 28px;max-width:40em}
-.sh a{color:var(--mute);font-size:15px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:start}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ph{aspect-ratio:4/3;background:var(--stripe);overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}
-.cb{padding:20px 22px 22px}.cat{color:var(--accent);font-size:14px;margin:0 0 4px}
-.card h3{font-size:22px;margin:0 0 8px;}.cb>p:not(.cat){margin:0 0 14px;color:var(--mute);font-size:16px}
-summary{cursor:pointer;color:var(--accent)}details[open] summary{margin-bottom:12px}
-dl{margin:0;display:grid;gap:2px;font-size:15.5px}dt{color:var(--mute);font-size:13.5px;margin-top:10px}dd{margin:0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
-.figs figure{margin:0}.figs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
-figcaption{font-size:12.5px;color:var(--mute);margin-top:4px}
-table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);font-size:16px}
-th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:14px;background:var(--stripe)}
-td.v{white-space:nowrap}tr:last-child td{border-bottom:0}.tw{overflow-x:auto;border-radius:10px}
-.job{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:24px 0;border-top:1px solid var(--line)}.job:first-of-type{border-top:0;padding-top:0}
-.when{color:var(--mute);font-size:14px;}.job h3{margin:0 0 6px;font-size:21px;}.job p{margin:0;color:var(--mute);max-width:44em}
-.about{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:start}.about p{color:var(--mute)}
-.about h3{font-size:18px;margin:24px 0 8px}.about ul{list-style:none;padding:0;margin:0}.about li{padding:8px 0;border-top:1px solid var(--line);color:var(--mute)}.about li b{color:var(--ink);}
-.about figure{margin:0}.about figure img{border-radius:10px;width:100%}
-.making{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:24px}.making figure{margin:0}.making img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
-.contact{font-size:clamp(24px,4.5vw,44px);line-height:1.2;word-break:break-word;margin:0}
-footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
-@media (max-width:820px){.hero,.about{grid-template-columns:1fr;gap:32px}.job{grid-template-columns:1fr;gap:6px}}
-nav{row-gap:6px}
-.cards{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-.job details{margin-top:12px}
-.survey-figure{margin:16px 0 0;max-width:42rem}.survey-figure img{width:100%;border-radius:6px}
-.academic-card{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:start}
-@media(max-width:650px){.academic-card{grid-template-columns:1fr}.job{grid-template-columns:minmax(0,1fr)}}
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Arta Razavi – Engineering Physics Portfolio</title>
+    <link rel="stylesheet" href="styles/portfolio.css">
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="hero" id="top">
+        <header class="identity">
+          <p class="kick"><span>Engineering</span> <span>portfolio</span></p>
+          <h1>Arta Razavi</h1>
+          <p class="role">
+            <span class="full-role">Engineering Physics at UBC</span>
+            <span class="short-role">Eng Phys<br>@ UBC</span>
+          </p>
+          <p class="lede">I’m a third-year student designing, building, and testing my ideas.</p>
+          <nav aria-label="Portfolio links">
+            <a href="mailto:artarazavi444@gmail.com?subject=R%C3%A9sum%C3%A9%20request">Request résumé</a>
+            <a href="mailto:artarazavi444@gmail.com">Contact</a>
+          </nav>
+        </header>
 
-.portfolio-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
-.portfolio-columns section{min-width:0}
-.portfolio-columns .cards{grid-template-columns:minmax(0,1fr)}
-.portfolio-columns .ph{aspect-ratio:1.9}
-.method-panel{display:grid;align-content:center;padding:24px 28px;background:var(--stripe)}
-.method-panel span{display:block;font-size:13px;color:var(--mute);margin-bottom:14px}
-.method-panel b{display:block;border-left:3px solid var(--accent);padding:5px 12px;}
-.method-panel b+b{margin-top:8px}
-.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white;padding:7%}
-.vmsg{inset:auto 12px 12px;background:var(--bg);padding:3px 8px;border-radius:4px;width:fit-content}
-.vp{isolation:isolate}
-.project-track,.project-slide{position:absolute;inset:0}
-.project-slide{overflow:hidden}
-.project-title{position:absolute;z-index:0;inset:auto 5% 5%;text-align:left;margin:0;color:var(--mute);font-size:clamp(18px,2.4vw,30px);line-height:1.08;text-wrap:balance;pointer-events:none}
-.vp canvas{touch-action:none;z-index:1}
-.about figure img,.making img,.figs img{height:auto}
-@media(max-width:700px){.portfolio-columns{grid-template-columns:1fr;gap:0}.portfolio-columns section{padding:36px 0}}
-.vp [hidden]{display:none!important}
-.hero{min-height:95vh}@media(max-width:820px){.hero{min-height:auto}}body{overflow-x:clip}
-#showcase{--corner-radius:20px;min-width:0;visibility:hidden;transform:translateX(70vw);transition:transform .65s ease-out}
-#showcase.ready{visibility:visible;transform:none}
-#showcase .vp,#showcase .vc button{border-radius:var(--corner-radius)}
-.project-bar{margin-top:12px}.vc{gap:8px}.vc button{min-height:40px}.vc #prev,.vc #next{font-size:22px;line-height:1}
-dialog{max-width:min(450px,90vw);padding:24px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--bg)}
-dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:22px;padding-right:48px}
-@media(prefers-reduced-motion:reduce){#showcase{transition:none;transform:none}}
+        <div id="showcase">
+          <div class="vp" id="vp">
+            <div class="project-track">
+              <div class="project-slide">
+                <h2 class="project-title"></h2>
+              </div>
+            </div>
+            <button class="open-viewer" type="button" aria-label="Expand project viewer"></button>
+            <div class="viewer-controls" role="group" aria-label="Project controls">
+              <button id="exp" aria-pressed="false">Explode</button>
+              <button id="more">Read more</button>
+              <button id="next">Next project</button>
+            </div>
+          </div>
 
-.kick span{display:inline-block}
-.intro-copy{position:fixed;z-index:0;pointer-events:none}
-.expanded #showcase,.expanded .identity{position:relative;z-index:1}
-.identity nav{display:none}
-.open-viewer{position:absolute;inset:0;z-index:2;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:zoom-in}
-.open-viewer:focus-visible{outline-offset:-5px;border-radius:inherit}
-.wrap:has(.expanded){max-width:1600px}
-.hero.expanded{grid-template-columns:minmax(0,1fr);min-height:100svh;padding:0 0 16px;gap:16px;align-content:start}
-.expanded .identity{display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding:18px 0;position:relative}
-.expanded .kick{flex:none;margin:0;font-size:clamp(12px,1.15vw,16px);line-height:1;}
-.expanded .kick span{display:block;text-transform:capitalize;width:max-content}
-.expanded h1{flex:none;margin:0;font-size:clamp(30px,2.95vw,42px);line-height:1;white-space:nowrap}
-.expanded .role{margin:0;font-size:clamp(14px,1.25vw,18px)}
-.expanded .lede{display:none}
-.expanded nav{display:flex;margin-left:auto;gap:8px;flex-wrap:nowrap}
-.short-role,.expanded .full-role,.viewer-controls{display:none}
-.expanded .short-role{display:block;line-height:1.05}
-.expanded .identity::after{content:"";position:absolute;bottom:0;left:calc((100% - 100vw)/2);width:100vw;height:1px;background:var(--line);transform-origin:left}
-.expanded .viewer-controls{display:flex;position:absolute;z-index:3;bottom:clamp(12px,2.5vh,24px);left:50%;transform:translateX(-50%);gap:6px}
-.viewer-controls button,.expanded nav a{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:clamp(13px,1.1vw,16px);line-height:1.1;color:var(--mute);text-decoration:none;background:var(--bg);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:8px clamp(9px,1.3vw,18px);cursor:pointer}
-.viewer-controls button:hover,.expanded nav a:hover{border-color:var(--mute)}
-.expanded .vp{container-type:inline-size}
-.expanded .project-title{left:clamp(14px,2vw,32px);right:auto;bottom:22px;max-width:calc(50% - 200px)}
-@container(max-width:880px){.expanded .project-title{max-width:90%;bottom:74px}}
-@media(prefers-reduced-motion:no-preference){
- .expanded .identity{animation:header-arrival 1250ms 640ms cubic-bezier(.35,0,.25,1) backwards}
- .expanded .viewer-controls{animation:show-controls 220ms 620ms backwards}
-}
-@keyframes header-arrival{from{transform:translateY(-100%)}to{transform:translateY(0)}}
-@keyframes show-controls{from{opacity:0}to{opacity:1}}
-.expanded #showcase{transition:none;transform:none}
-.expanded .vp{height:clamp(230px,calc(100svh - 116px),1080px);aspect-ratio:auto}
-.expanded .vc{justify-content:center}
-@media(max-width:740px){
- .expanded .identity{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:10px 14px;padding:14px 0}
- .expanded .role{grid-column:1 / 3}
- .expanded nav{grid-row:2;grid-column:3;gap:12px;font-size:14px}
- .expanded h1{grid-column:2 / 4;justify-self:start}
- .expanded .vp{height:clamp(240px,calc(100svh - 154px),900px)}
-}
-@media(max-width:410px){
- .wrap:has(.expanded){padding-inline:12px}
- .expanded .identity{column-gap:8px}
- .expanded .role,.expanded nav{font-size:13px}
-}
-</style>
-</head>
-<body>
-<div class="wrap">
-<div class="hero" id="top">
-<header class="identity">
-<p class="kick"><span>Engineering</span> <span>portfolio</span></p>
-<h1>Arta Razavi</h1>
-<p class="role"><span class="full-role">Engineering Physics at UBC</span><span class="short-role">Eng Phys<br>@ UBC</span></p>
-<p class="lede">I’m a third-year student designing, building, and testing my ideas.</p>
-<nav aria-label="Portfolio links"><a href="mailto:artarazavi444@gmail.com?subject=R%C3%A9sum%C3%A9%20request">Request résumé</a><a href="mailto:artarazavi444@gmail.com">Contact</a></nav>
-</header>
-<div id="showcase">
-<div class="vp" id="vp"><div class="project-track"><div class="project-slide"><h2 class="project-title">25:1 Dual-Stage Planetary Gearbox</h2></div></div><button class="open-viewer" type="button" aria-label="Expand project viewer"></button>
-<div class="viewer-controls" role="group" aria-label="Project controls">
-<button id="exp" aria-pressed="false">Explode</button><button id="more">Read more</button><button id="next">Next project</button>
-</div></div>
-<dialog id="info"><button id="close-info">Close</button><h2></h2><p></p></dialog>
-</div>
-</div>
-</div>
-<script type="module" src="assets/viewer.js"></script>
-<script type="module" src="assets/hero.js"></script></body>
+          <dialog id="info" aria-labelledby="detail-title">
+            <button id="close-info">Close</button>
+            <h2 id="detail-title"></h2>
+            <p></p>
+          </dialog>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="scripts/viewer.js"></script>
+    <script type="module" src="scripts/hero.js"></script>
+  </body>
 </html>
