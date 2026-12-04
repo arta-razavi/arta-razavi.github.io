@@ -1,9 +1,11 @@
 const viewport = document.querySelector('#vp');
-const poster = viewport.querySelector('.poster');
-const message = document.querySelector('#vmsg');
-const play = document.querySelector('#play');
-const explode = document.querySelector('#exp');
-const housing = document.querySelector('#hs');
+const panel=document.querySelector('#showcase');
+const explode=document.querySelector('#exp');
+const info=document.querySelector('#info');
+const projects=[
+  {file:'gearbox.mesh',title:'Robotic arm gearbox',description:'I designed this two-stage, 25:1 planetary gearbox for our UBC autonomous robot. The arm delivered 5 N·m of measured torque with less than 0.5° of backlash.'},
+  {file:'xp0.mesh',title:'XP0 UAV airframe',description:'This view shows the ten airframe parts from my XP0 Part Studio. The fuselage, wing and aileron sections retain their exported positions. The exploded view separates them in two stages.'}
+];
 
 const offsets = {
   'Motor Mount':108.5, 'Input Sun':91.9, 'Carrier 1 B':66.7, 'Planet 1':59.2,
@@ -59,8 +61,8 @@ function buildProgram(gl) {
   return program;
 }
 
-async function readModel() {
-  const response=await fetch(new URL('gearbox.mesh',import.meta.url));
+async function readModel(file) {
+  const response=await fetch(new URL(file,import.meta.url));
   if(!response.ok) throw Error('Model unavailable');
   const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const size=new DataView(bytes).getUint32(0,true);
@@ -90,7 +92,8 @@ async function start() {
   const uniforms=gl && Object.fromEntries(['origin','scale','center','angles','offset','aspect','camera','tint']
     .map(key=>[key,gl.getUniformLocation(program,key)]));
   const attribute=gl && gl.getAttribLocation(program,'position');
-  const {parts,unpack}=await readModel();
+  const models=await Promise.all(projects.map(project=>readModel(project.file)));
+  for(const {parts,unpack} of models){
   const indices=new Map();
   function upload(target,values) {
     const buffer=gl.createBuffer();
@@ -127,10 +130,12 @@ async function start() {
         part.center[j]=part.lo[axis]+(low+high)*part.scale/2;
       }
     }
-    part.offset=offsets[part.name.split('.')[0]];
+    part.offset=offsets[part.name.split('.')[0]]||0;
+    part.base=part.lo.slice();
     part.speed=part.name==='Input Sun'?1:/^(Carrier 1|Sun 2)/.test(part.name)?1/5:/^Output (Carrier|Mount)/.test(part.name)?1/25:0;
   }
   parts.sort((a,b)=>Number(a.housing)-Number(b.housing));
+  }
   if(gl){
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
@@ -138,9 +143,10 @@ async function start() {
   }
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','Interactive gearbox. Drag or use arrow keys to rotate. Scroll or use plus and minus to zoom.');
+  canvas.setAttribute('aria-label',projects[0].title);
   viewport.append(canvas);
-  play.disabled=explode.disabled=housing.disabled=false;
+  let index=0, switchToken=0, transitioning=false, autoPhase=0, due=0, idleUntil=0;
+  let parts=models[0].parts;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dark=matchMedia('(prefers-color-scheme: dark)');
   let playing=!reduced, expanded=false, amount=0, phase=0, distance=190;
@@ -153,24 +159,35 @@ async function start() {
     if(software && lastTime && now-lastTime<50){redraw();return;}
     const dt=lastTime?Math.min((now-lastTime)/1000,.05):0;
     lastTime=now;
-    if(playing) phase+=2.1*dt;
+    if(!info.open && !transitioning && now>=idleUntil && !reduced){
+      if(autoPhase===0){setExpanded(false);autoPhase=1;due=0;}
+      else if(autoPhase===1 && amount===0){due ||= now+4000;if(now>=due){setExpanded(true);autoPhase=2;due=0;}}
+      else if(autoPhase===2 && amount===1){due ||= now+4000;if(now>=due){setExpanded(false);autoPhase=3;due=0;}}
+      else if(autoPhase===3 && amount===0){due ||= now+3000;if(now>=due)switchProject(1);}
+    }
+    if(playing && !index)phase+=2.1*dt;
     const target=Number(expanded);
     amount=reduced||Math.abs(target-amount)<.001?target:amount+(target-amount)*Math.min(1,dt*6);
     if(software){
-      software.begin(yaw,pitch,distance*(1+2.2*amount));
+      software.begin(yaw,pitch,distance*(1+(index?.38:2.2)*amount));
     }else{
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(uniforms.aspect,canvas.width/canvas.height);
-    gl.uniform3f(uniforms.camera,yaw,pitch,distance*(1+2.2*amount));
+    gl.uniform3f(uniforms.camera,yaw,pitch,distance*(1+(index?.38:2.2)*amount));
     }
     for(const part of parts){
-      if(part.housing&&housing.value==='hidden') continue;
-      const ghost=part.housing&&housing.value==='ghost';
+      const ghost=part.housing;
+      if(index){
+        const shift=Math.max(0,2*amount-1), retreat=Math.min(1,2*amount);
+        const span={WR1:1,WR2:2,WR3:3,WR4:4,WT:5,AR1:3,AR2:4}[part.name]||0;
+        part.lo[0]=part.base[0]+(span*6.5-15)*shift;
+        part.lo[1]=part.base[1]+(part.name.startsWith('F')?(Number(part.name[1])-1)*7.5*shift:part.name.startsWith('AR')?-9.5*retreat:0);
+      }
       const orbit=part.stage===1?phase/5:phase/25;
       const spin=part.stage?-(2/3)*((part.stage===1?phase:phase/5)-orbit):0;
       const gray=part.housing?.72:.53;
-      const rgb=part.gear?(dark.matches?[1,.27,.27]:[.84,.1,.13]):[gray,gray,gray];
+      const rgb=index?(part.name.startsWith('AR')?[.8,.22,.18]:part.name.startsWith('F')?[.40,.47,.52]:[.58,.65,.70]):part.gear?(dark.matches?[1,.27,.27]:[.84,.1,.13]):[gray,gray,gray];
       if(software){
         software.draw(part,part.stage?orbit:phase*part.speed,spin,part.offset*amount,rgb,ghost);
         continue;
@@ -186,17 +203,43 @@ async function start() {
       gl.drawElements(gl.TRIANGLES,part.indices[1],gl.UNSIGNED_SHORT,0);
     }
     if(software)software.end();
-    poster.hidden=message.hidden=true;
-    if(playing||target!==amount) redraw();
+    if(!panel.classList.contains('ready')){panel.classList.add('ready');idleUntil=now+30000;}
+    if(!reduced||target!==amount) redraw();
   }
-  function updatePlay(){
-    play.textContent=playing?'Pause':'Play';
-    play.setAttribute('aria-pressed',String(playing));
+  function setExpanded(value){
+    expanded=value;explode.textContent=value?'Assemble':'Explode';explode.setAttribute('aria-pressed',String(value));redraw();
   }
-  updatePlay();
-  play.onclick=()=>{playing=!playing;updatePlay();redraw();};
-  explode.onclick=()=>{expanded=!expanded;explode.textContent=expanded?'Assemble':'Explode';explode.setAttribute('aria-pressed',String(expanded));redraw();};
-  housing.onchange=redraw;
+  function interaction(){idleUntil=performance.now()+30000;autoPhase=0;due=0;redraw();}
+  async function switchProject(dir){
+    const token=++switchToken;
+    transitioning=true;
+    canvas.getAnimations().forEach(a=>a.cancel());
+    async function slide(frames){
+      if(!reduced)await canvas.animate(frames,{duration:220,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+    }
+    await slide([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-dir*24)+'%)'}]);
+    if(token!==switchToken)return;
+    index=(index+dir+models.length)%models.length;parts=models[index].parts;
+    distance=index?210:190;yaw=index?.32:Math.PI/4;pitch=index?.84:.615;
+    amount=0;setExpanded(false);
+    document.querySelector('#project-title').textContent=projects[index].title;
+    canvas.setAttribute('aria-label',projects[index].title);
+    redraw();
+    await slide([{opacity:0,transform:'translateX('+(dir*24)+'%)'},{opacity:1,transform:'none'}]);
+    if(token!==switchToken)return;
+    canvas.getAnimations().forEach(a=>a.cancel());transitioning=false;autoPhase=0;due=0;redraw();
+  }
+  for(const event of ['pointerdown','keydown','wheel','click'])panel.addEventListener(event,interaction,{passive:true});
+  panel.addEventListener('pointermove',e=>{if(e.buttons)interaction();});
+  document.querySelector('#prev').onclick=()=>switchProject(-1);
+  document.querySelector('#next').onclick=()=>switchProject(1);
+  explode.onclick=()=>setExpanded(!expanded);
+  document.querySelector('#more').onclick=()=>{
+    info.querySelector('h2').textContent=projects[index].title;
+    info.querySelector('p').textContent=projects[index].description;info.showModal();
+  };
+  document.querySelector('#close-info').onclick=()=>info.close();
+  info.addEventListener('close',interaction);
   function move(dx,dy){yaw-=dx*.009;pitch=Math.max(-1.54,Math.min(1.54,pitch+dy*.009));redraw();}
   function zoom(factor){distance=Math.max(75,Math.min(435,distance*factor));redraw();}
   const pointers=new Map();
@@ -226,6 +269,6 @@ async function start() {
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;lastTime=0;redraw();}).observe(viewport);
   document.addEventListener('visibilitychange',()=>{lastTime=0;redraw();});
   dark.addEventListener('change',redraw);
-  canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(frame);visible=false;canvas.hidden=true;poster.hidden=false;message.hidden=false;message.textContent='3D view interrupted. Reload to try again.';});
+  canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(frame);visible=false;canvas.hidden=true;panel.textContent='3D view interrupted. Reload to try again.';});
 }
-start().catch(error=>{console.warn('Gearbox viewer:',error.message);message.textContent='Exploded assembly drawing · interactive 3D unavailable in this browser';});
+start().catch(error=>{console.warn(error);panel.textContent='The project viewer could not load. Refresh to try again.';panel.classList.add('ready');});
