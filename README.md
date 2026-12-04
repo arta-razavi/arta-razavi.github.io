@@ -1,6 +1,6 @@
 # Arta Razavi · Engineering Physics Portfolio
 
-I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate, zoom and explore exploded views of seven mechanical assemblies, and presents two civil engineering drawings alongside them.
+I’m an Engineering Physics student at UBC. This portfolio lets visitors interactively explore my projects.
 
 [Explore the interactive portfolio](https://arta-razavi.github.io/)
 
@@ -9,19 +9,6 @@ I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate
 The page preloads the assemblies and drawing sheets and displays the first project beside the introduction. Selecting the viewer expands the same canvas, preserving the current camera and assembly pose. Each project title travels with its model when the next project slides into view.
 
 The automatic showcase holds each assembly for four seconds, shows its exploded view for four seconds, then reassembles it for three seconds before advancing. Interaction pauses the sequence for 30 seconds. Visitors who prefer reduced motion can explore the models manually.
-
-## Making small edits
-
-| What to change | Where to edit |
-| --- | --- |
-| Introduction, header, contact links and viewer button labels | [index.html](index.html) |
-| Project titles, descriptions, display order and starting camera angles | [scripts/projects.js](scripts/projects.js) |
-| Showcase hold times, idle timeout and slide duration | The `showcaseTiming` object in [scripts/projects.js](scripts/projects.js), in milliseconds |
-| Typography and colours | The variables at the top of [styles/portfolio.css](styles/portfolio.css) |
-| Responsive layout, header motion and control placement | The named sections in [styles/portfolio.css](styles/portfolio.css) |
-| Click-to-expand transition | [scripts/hero.js](scripts/hero.js) |
-
-To feature the airframe first, move its entire entry to the top of the project list. Its camera, title, description and assembly behavior travel with it.
 
 ## Local preview
 
