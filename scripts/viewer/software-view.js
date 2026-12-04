@@ -6,21 +6,25 @@ export function createSoftwareView(canvas) {
     alpha: true
   });
   if (!context) throw Error('Canvas unavailable');
-  let image, depth, width, height, cam;
+  let image, ids, ghostDepth, depth, width, height, cam;
 
   function begin(yaw, pitch, distance) {
     if (width !== canvas.width || height !== canvas.height) {
       width = canvas.width;
       height = canvas.height;
       image = context.createImageData(width, height);
+      ids = new Uint8Array(width * height);
+      ghostDepth = new Float32Array(width * height);
       depth = new Float32Array(width * height);
     }
     image.data.fill(0);
     depth.fill(0);
+    ids.fill(0);
+    ghostDepth.fill(0);
     cam = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), distance];
   }
 
-  function draw(part, orbit, spin, slide, rgb, ghost, pose) {
+  function draw(part, orbit, spin, slide, rgb, ghost, pose, partId) {
     const [cy, sy, cp, sp, dist] = cam;
     const co = Math.cos(orbit),
       so = Math.sin(orbit),
@@ -96,6 +100,10 @@ export function createSoftwareView(canvas) {
           const j = y * width + x,
             inv = az + gx * px + gy * py;
           if (inv <= depth[j]) continue;
+          if (partId && (!ghost || (!depth[j] && inv > ghostDepth[j]))) {
+            ids[j] = partId;
+            if (ghost) ghostDepth[j] = inv;
+          }
           const k = j * 4;
           if (ghost && pixels[k + 3]) {
             pixels[k] = pixels[k] * .84 + r * .16;
@@ -113,6 +121,7 @@ export function createSoftwareView(canvas) {
     }
   }
   return {
+    pick(x,y) { return ids?.[y*width+x] || 0; },
     begin,
     draw,
     end() {

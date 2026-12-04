@@ -17,6 +17,13 @@ export const projects = [
     explodedZoom: 0.38,
   },
   {
+    title: "Quadcopter V5",
+    description: "The four tubular arms connect to a central battery compartment. The exploded view opens the fuselage, separates the arm assemblies and reveals the batteries and flight-controller stack.",
+    model: "quadcopter-v5.mesh", assembly: "quadcopter", focus: [0,-20,18],
+    camera: { yaw: Math.PI / 4, pitch: 0.615, distance: 1720 },
+    explodedZoom: 0.37, motionStages: [0.48], stageRate: 9,
+  },
+  {
     title: "Indexing Mechanism",
     description: "Two compliant arms bear against a 24-position cam. The animation approximates their inward deflection from the cam profile as the keyed carrier advances and settles into each detent.",
     model: "indexer.mesh", assembly: "indexer", focus: [0,-4,0],

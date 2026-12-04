@@ -1,3 +1,4 @@
+import { createPartLabel } from "./viewer/part-label.js";
 import { projects, showcaseTiming } from './projects.js';
 import { readModel } from './viewer/mesh.js';
 import { createRenderer } from './viewer/renderer.js';
@@ -64,6 +65,10 @@ async function start() {
   let visible = true;
   let lastTime = 0;
   let dirty = true;
+  let lastPick = 0;
+  const label = createPartLabel(viewport, () => {
+    if (projects[index].assembly === 'gearbox') invalidate();
+  });
 
   function invalidate() {
     dirty = true;
@@ -137,7 +142,15 @@ async function start() {
   function renderModel() {
     if (boards[index]) return;
     const time = projects[index].assembly === 'indexer' ? indexerSeconds : phase;
-    renderer.render(projects[index], models[index].parts, camera, amount, time, dark.matches);
+    const project = projects[index], parts = models[index].parts;
+    renderer.render(project, parts, camera, amount, time, dark.matches);
+    const point = !transitioning && project.assembly === 'gearbox' && label.point();
+    if (point && (reduced || performance.now()-lastPick > 48)) {
+      lastPick = performance.now();
+      const pixel = point.map((value,i) => Math.floor(value * (i ? canvas.height/viewport.clientHeight : canvas.width/viewport.clientWidth)));
+      const id = renderer.render(project, parts, camera, amount, time, dark.matches, pixel);
+      label.show(parts[id-1]?.name, point);
+    }
   }
 
   function setExpanded(value) {
@@ -160,6 +173,7 @@ async function start() {
       return;
     }
     transitioning = true;
+    label.clear();
     let outgoing;
     if (!reduced) {
       outgoing = slide.cloneNode(false);

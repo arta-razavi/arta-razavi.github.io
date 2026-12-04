@@ -1,6 +1,6 @@
 # Arta Razavi · Engineering Physics Portfolio
 
-I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate, zoom and explore exploded views of six mechanical assemblies, and presents two civil engineering drawings alongside them.
+I’m an Engineering Physics student at UBC. This portfolio lets visitors rotate, zoom and explore exploded views of seven mechanical assemblies, and presents two civil engineering drawings alongside them.
 
 [Explore the interactive portfolio](https://arta-razavi.github.io/)
 
@@ -37,6 +37,6 @@ Open [localhost:8000](http://localhost:8000/). GitHub Pages serves the same HTML
 
 The [viewer controller](scripts/viewer.js) manages the showcase sequence, project navigation and details dialog. The [mesh reader](scripts/viewer/mesh.js) decompresses the files in [assets](assets/) and decodes their indexed geometry. The [renderer](scripts/viewer/renderer.js) prepares the geometry once and applies the assembly transforms for each frame. It uses WebGL 2 when available and loads a [Canvas 2D renderer](scripts/viewer/software-view.js) as a fallback. Pointer, touch and keyboard camera controls are in [camera.js](scripts/viewer/camera.js).
 
-The gearbox and XP0 use their existing assembly transforms. The [part poses](scripts/viewer/assemblies/poses.js) drive the indexer, watercolor palette, pocket mirror and chopstick jig in the source CAD coordinate system. The civil drawing slide displays both sheets and opens either at full resolution.
+The gearbox and XP0 use their existing assembly transforms. The [part poses](scripts/viewer/assemblies/poses.js) drive the indexer, watercolor palette, pocket mirror and chopstick jig in the source CAD coordinate system. The [Quadcopter V5 offsets](scripts/viewer/assemblies/quadcopter.js) group the 33 named CAD bodies by their frame and arm attachments. The civil drawing slide displays both sheets and opens either at full resolution.
 
 The indexer's leaf deflection is a visual approximation sampled from the cam profile. A sampled clearance check found a 0.025 mm interference per side at the keyed carrier fit in the supplied geometry. The palette keeps the CAD seating position of the flask cup and moves each drawer as a rigid part, including its stops.

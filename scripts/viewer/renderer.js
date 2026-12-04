@@ -50,8 +50,10 @@ const fragmentShader = `#version 300 es
 precision highp float;
 in vec3 surface;
 uniform vec4 tint;
+uniform float pickId;
 out vec4 color;
 void main() {
+  if (pickId > 0.) { color=vec4(pickId/255.,0.,0.,1.); return; }
   vec3 n=normalize(cross(dFdx(surface),dFdy(surface)));
   float light=.51+.47*max(dot(n,normalize(vec3(.8,1.2,.9))),0.)+.19*max(dot(n,normalize(vec3(-.9,-.3,-.6))),0.);
   color=vec4(tint.rgb*light,tint.a);
@@ -87,8 +89,15 @@ const finishes = {
   red: [0.8, 0.22, 0.18],
 };
 
-function assemblyColor(assembly, id) {
+function assemblyColor(assembly, name) {
+  const id = Number(name);
   const {graphite, steel, silver, red} = finishes;
+  if (assembly === 'quadcopter') {
+    if (/^Battery [12]$|^Arm Mount|Flight Controller/.test(name)) return red;
+    if (/^Arm [1-4]$|Compartment|Nose|Tail/.test(name)) return graphite;
+    if (/Lid|Bed/.test(name)) return steel;
+    return silver;
+  }
   if (assembly === 'indexer') return id === 2 ? red : (id === 3 ? steel : graphite);
   if (assembly === 'mirror') return id === 1 ? graphite : (id === 11 ? steel : silver);
   if (assembly === 'jig') return id === 1 ? graphite : red;
@@ -115,7 +124,7 @@ export async function createRenderer(canvas, models) {
   });
   const software = gl ? null : (await import('./software-view.js')).createSoftwareView(canvas);
   const program = gl ? buildProgram(gl) : null;
-  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint', 'modelPose', 'springBend'].map(key => [key, gl.getUniformLocation(program, key)]));
+  const uniforms = gl && Object.fromEntries(['origin', 'scale', 'center', 'angles', 'offset', 'aspect', 'camera', 'tint', 'modelPose', 'springBend', 'pickId'].map(key => [key, gl.getUniformLocation(program, key)]));
   const attribute = gl && gl.getAttribLocation(program, 'position');
   for (const { parts, unpack } of models.filter(Boolean)) {
     const indices = new Map();
@@ -168,7 +177,28 @@ export async function createRenderer(canvas, models) {
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  function render(project, parts, { yaw, pitch, distance }, amount, phase, darkMode) {
+  // A single offscreen pixel uses the same geometry, camera and animation as
+  // the visible pass. Opaque parts take priority through the translucent housing.
+  let pickBuffer;
+  const picked = new Uint8Array(4);
+  function preparePickBuffer() {
+    pickBuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pickBuffer);
+    for (const [format, attachment] of [[gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT]]) {
+      gl.bindRenderbuffer(gl.RENDERBUFFER, gl.createRenderbuffer());
+      gl.renderbufferStorage(gl.RENDERBUFFER, format, 1, 1);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, gl.getParameter(gl.RENDERBUFFER_BINDING));
+    }
+  }
+
+  function render(project, parts, { yaw, pitch, distance }, amount, phase, darkMode, point = null) {
+    if (point && software) return software.pick(...point);
+    if (point) {
+      if (!pickBuffer) preparePickBuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pickBuffer);
+      gl.viewport(-point[0], -(canvas.height-1-point[1]), canvas.width, canvas.height);
+      gl.disable(gl.BLEND);
+    }
     const isAirframe = project.assembly === "airframe";
     const portraitFit = project.focus ? Math.max(1, canvas.height/canvas.width) : 1;
     const cameraDistance = distance * (1 + project.explodedZoom * amount) * portraitFit;
@@ -180,7 +210,9 @@ export async function createRenderer(canvas, models) {
       gl.uniform1f(uniforms.aspect, canvas.width / canvas.height);
       gl.uniform3f(uniforms.camera, yaw, pitch, cameraDistance);
     }
+    let partId = 0;
     for (const part of parts) {
+      partId++;
       const ghost = part.housing;
       if (isAirframe) {
         const shift = Math.max(0, 2 * amount - 1),
@@ -197,9 +229,9 @@ export async function createRenderer(canvas, models) {
       const orbit = part.stage === 1 ? phase / 5 : phase / 25;
       const spin = part.stage ? -(2 / 3) * ((part.stage === 1 ? phase : phase / 5) - orbit) : 0;
       const pose = project.focus ? displayPose(project,part,amount,phase) : null;
-      const rgb = pose ? assemblyColor(project.assembly, Number(part.name)) : partColor(part, isAirframe, darkMode);
+      const rgb = pose ? assemblyColor(project.assembly, part.name) : partColor(part, isAirframe, darkMode);
       if (software) {
-        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost, pose);
+        software.draw(part, part.stage ? orbit : phase * part.speed, spin, part.offset * amount, rgb, ghost, pose, project.assembly === "gearbox" ? partId : 0);
         continue;
       }
       gl.uniformMatrix4fv(uniforms.modelPose, false, pose?.matrix || identity);
@@ -211,8 +243,18 @@ export async function createRenderer(canvas, models) {
       gl.uniform2f(uniforms.angles, part.stage ? orbit : phase * part.speed, spin);
       gl.uniform1f(uniforms.offset, part.offset * amount);
       gl.uniform4f(uniforms.tint, ...rgb, ghost ? .17 : 1);
-      gl.depthMask(!ghost);
+      gl.uniform1f(uniforms.pickId, point ? partId : 0);
+      if (point) gl.depthRange(ghost ? 0.5 : 0, ghost ? 1 : 0.49);
+      gl.depthMask(point ? true : !ghost);
       gl.drawElements(gl.TRIANGLES, part.indices[1], gl.UNSIGNED_SHORT, 0);
+    }
+    if (point) {
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,picked);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.viewport(0,0,canvas.width,canvas.height);
+      gl.depthRange(0,1);
+      gl.enable(gl.BLEND);
+      return picked[0];
     }
     if (software) software.end();
   }

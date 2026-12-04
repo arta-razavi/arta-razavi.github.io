@@ -1,3 +1,5 @@
+import { quadcopterOffset } from './quadcopter.js';
+
 // Rigid transforms are column-major, in the Part Studio coordinate system (mm).
 // The same poses drive WebGL, the software renderer, and the clearance checks.
 export const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -93,6 +95,7 @@ function jig(id, amount) {
 const poses = {indexer, palette, mirror, jig};
 
 export function cadPose(assembly, id, amount, seconds = 0) {
+  if (assembly === 'quadcopter') return {matrix: translate(...quadcopterOffset(id, amount))};
   return poses[assembly](Number(id),amount,seconds);
 }
 
