@@ -17,8 +17,8 @@ export function createPartLabel(viewport, onMove) {
   }
   function clear() { pointer = null; hide(); }
   clear();
-  viewport.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || event.buttons || !event.target.matches('canvas, .open-viewer')) return clear();
+  viewport.addEventListener('mousemove', event => {
+    if (event.sourceCapabilities?.firesTouchEvents || event.buttons || !event.target.matches('canvas, .open-viewer')) return clear();
     pointer = [event.clientX, event.clientY];
     onMove();
   });
