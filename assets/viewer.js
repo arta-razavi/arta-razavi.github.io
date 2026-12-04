@@ -296,7 +296,10 @@ async function start() {
     if(width===canvas.width && height===canvas.height)return;
     canvas.width=width;canvas.height=height;
     if(gl)gl.viewport(0,0,canvas.width,canvas.height);
-    invalidate();
+    // Resizing clears the canvas, including while the entrance animation is paused.
+    renderModel();
+    dirty=false;
+    redraw();
   }
   // Render once after both meshes are prepared. The entrance transform places
   // the viewport offscreen, so intersection callbacks cannot start this frame.
