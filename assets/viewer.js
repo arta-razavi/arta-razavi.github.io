@@ -3,7 +3,7 @@ const panel=document.querySelector('#showcase');
 const explode=document.querySelector('#exp');
 const info=document.querySelector('#info');
 const projects=[
-  {file:'gearbox.mesh',title:'Robotic arm gearbox',description:'I designed this two-stage, 25:1 planetary gearbox for our UBC autonomous robot. The arm delivered 5 N·m of measured torque with less than 0.5° of backlash.'},
+  {file:'gearbox.mesh',title:'25:1 Dual-Stage Planetary Gearbox',description:'I designed this two-stage, 25:1 planetary gearbox for our UBC autonomous robot. The arm delivered 5 N·m of measured torque with less than 0.5° of backlash.'},
   {file:'xp0.mesh',title:'XP0 UAV airframe',description:'This view shows the ten airframe parts from my XP0 Part Studio. The fuselage, wing and aileron sections retain their exported positions. The exploded view separates them in two stages.'}
 ];
 
