@@ -144,13 +144,18 @@ async function start() {
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',projects[0].title);
-  viewport.append(canvas);
-  let index=0, switchToken=0, transitioning=false, autoPhase=0, due=0, idleUntil=0;
+  const track=viewport.querySelector('.project-track');
+  const slide=track.querySelector('.project-slide');
+  const title=slide.querySelector('.project-title');
+  slide.append(canvas);
+  let index=0, queuedDirection=0, transitioning=false, autoPhase=0, due=0, idleUntil=0;
   let parts=models[0].parts;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dark=matchMedia('(prefers-color-scheme: dark)');
   let playing=!reduced, expanded=false, amount=0, phase=0, distance=190;
   let yaw=Math.PI/4,pitch=.615, frame=0,visible=true,lastTime=0;
+  let dirty=true;
+  function invalidate(){dirty=true;redraw();}
   function redraw(){
     if(!frame && visible && !document.hidden) frame=requestAnimationFrame(draw);
   }
@@ -161,13 +166,23 @@ async function start() {
     lastTime=now;
     if(!info.open && !transitioning && now>=idleUntil && !reduced){
       if(autoPhase===0){setExpanded(false);autoPhase=1;due=0;}
-      else if(autoPhase===1 && amount===0){due ||= now+5000;if(now>=due){setExpanded(true);autoPhase=2;due=0;}}
-      else if(autoPhase===2 && amount===1){due ||= now+5000;if(now>=due){setExpanded(false);autoPhase=3;due=0;}}
-      else if(autoPhase===3 && amount===0){due ||= now+4000;if(now>=due)switchProject(1);}
+      else if(autoPhase===1 && amount===0){due ||= now+4000;if(now>=due){setExpanded(true);autoPhase=2;due=0;}}
+      else if(autoPhase===2 && amount===1){due ||= now+4000;if(now>=due){setExpanded(false);autoPhase=3;due=0;}}
+      else if(autoPhase===3 && amount===0){due ||= now+3000;if(now>=due){switchProject(1);return;}}
     }
-    if(playing && !index)phase+=2.1*dt;
+    const rotating=playing && !index && !transitioning;
+    if(rotating)phase+=2.1*dt;
     const target=Number(expanded);
+    const moving=amount!==target;
     amount=reduced||Math.abs(target-amount)<.001?target:amount+(target-amount)*Math.min(1,dt*6);
+    if(dirty || rotating || moving){
+      renderModel();
+      dirty=false;
+    }
+    if(!panel.classList.contains('ready')) panel.classList.add('ready');
+    if(!reduced||target!==amount) redraw();
+  }
+  function renderModel(){
     if(software){
       software.begin(yaw,pitch,distance*(1+(index?.38:2.2)*amount));
     }else{
@@ -203,31 +218,47 @@ async function start() {
       gl.drawElements(gl.TRIANGLES,part.indices[1],gl.UNSIGNED_SHORT,0);
     }
     if(software)software.end();
-    if(!panel.classList.contains('ready')) panel.classList.add('ready');
-    if(!reduced||target!==amount) redraw();
   }
   function setExpanded(value){
     expanded=value;explode.textContent=value?'Assemble':'Explode';explode.setAttribute('aria-pressed',String(value));redraw();
   }
   function interaction(){idleUntil=performance.now()+30000;autoPhase=0;due=0;redraw();}
   async function switchProject(dir){
-    const token=++switchToken;
+    if(transitioning){queuedDirection=dir;return;}
     transitioning=true;
-    canvas.getAnimations().forEach(a=>a.cancel());
-    async function slide(frames){
-      if(!reduced)await canvas.animate(frames,{duration:220,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+    let outgoing;
+    if(!reduced){
+      outgoing=slide.cloneNode(false);
+      outgoing.setAttribute('aria-hidden','true');
+      const snapshot=document.createElement('canvas');
+      snapshot.width=canvas.width;
+      snapshot.height=canvas.height;
+      // WebGL may discard its back buffer after compositing. Copy a fresh frame.
+      renderModel();
+      snapshot.getContext('2d').drawImage(canvas,0,0);
+      outgoing.append(title.cloneNode(true),snapshot);
+      track.prepend(outgoing);
+      slide.style.transform='translateX('+dir*100+'%)';
     }
-    await slide([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(-dir*24)+'%)'}]);
-    if(token!==switchToken)return;
-    index=(index+dir+models.length)%models.length;parts=models[index].parts;
+    index=(index+dir+models.length)%models.length;
+    parts=models[index].parts;
     distance=index?210:190;yaw=index?.32:Math.PI/4;pitch=index?.84:.615;
     amount=0;setExpanded(false);
-    document.querySelector('#project-title').textContent=projects[index].title;
+    title.textContent=projects[index].title;
     canvas.setAttribute('aria-label',projects[index].title);
-    redraw();
-    await slide([{opacity:0,transform:'translateX('+(dir*24)+'%)'},{opacity:1,transform:'none'}]);
-    if(token!==switchToken)return;
-    canvas.getAnimations().forEach(a=>a.cancel());transitioning=false;autoPhase=0;due=0;redraw();
+    renderModel();
+    if(outgoing){
+      const belt=track.animate([{transform:'translateX(0)'},{transform:'translateX('+(-dir*100)+'%)'}],
+        {duration:520,easing:'ease-in-out',fill:'forwards'});
+      await belt.finished.catch(()=>{});
+      outgoing.remove();
+      slide.style.transform='';
+      belt.cancel();
+    }
+    transitioning=false;autoPhase=0;due=0;redraw();
+    const next=queuedDirection;
+    queuedDirection=0;
+    if(next)switchProject(next);
   }
   for(const event of ['pointerdown','keydown','wheel','click'])panel.addEventListener(event,interaction,{passive:true});
   panel.addEventListener('pointermove',e=>{if(e.buttons)interaction();});
@@ -240,8 +271,8 @@ async function start() {
   };
   document.querySelector('#close-info').onclick=()=>info.close();
   info.addEventListener('close',interaction);
-  function move(dx,dy){yaw-=dx*.009;pitch=Math.max(-1.54,Math.min(1.54,pitch+dy*.009));redraw();}
-  function zoom(factor){distance=Math.max(75,Math.min(435,distance*factor));redraw();}
+  function move(dx,dy){yaw-=dx*.009;pitch=Math.max(-1.54,Math.min(1.54,pitch+dy*.009));invalidate();}
+  function zoom(factor){distance=Math.max(75,Math.min(435,distance*factor));invalidate();}
   const pointers=new Map();
   function span(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y);}
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});};
@@ -261,10 +292,12 @@ async function start() {
   };
   function resize(){
     const ratio=software?Math.min(devicePixelRatio,540/viewport.clientWidth):Math.min(devicePixelRatio,2);
-    canvas.width=Math.max(1,Math.round(viewport.clientWidth*ratio));
-    canvas.height=Math.max(1,Math.round(viewport.clientHeight*ratio));
+    const width=Math.max(1,Math.round(viewport.clientWidth*ratio));
+    const height=Math.max(1,Math.round(viewport.clientHeight*ratio));
+    if(width===canvas.width && height===canvas.height)return;
+    canvas.width=width;canvas.height=height;
     if(gl)gl.viewport(0,0,canvas.width,canvas.height);
-    redraw();
+    invalidate();
   }
   // Render once after both meshes are prepared. The entrance transform places
   // the viewport offscreen, so intersection callbacks cannot start this frame.
@@ -275,7 +308,7 @@ async function start() {
   new ResizeObserver(resize).observe(viewport);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;lastTime=0;redraw();}).observe(viewport);
   document.addEventListener('visibilitychange',()=>{lastTime=0;redraw();});
-  dark.addEventListener('change',redraw);
+  dark.addEventListener('change',invalidate);
   canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(frame);visible=false;canvas.hidden=true;panel.textContent='3D view interrupted. Reload to try again.';});
 }
 start().catch(error=>{console.warn(error);panel.textContent='The project viewer could not load. Refresh to try again.';panel.classList.add('ready');});
