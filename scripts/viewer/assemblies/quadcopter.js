@@ -11,6 +11,7 @@ export function quadcopterOffset(name, amount) {
   const release = Math.min(1, amount / 0.48);
   const separate = Math.max(0, (amount - 0.48) / 0.52);
   const batterySpread = 14 * Math.max(0, (amount - 0.9) * 10);
+  const batteryRetreat = 5 * Math.min(1, amount * 12); // Tailward clearance at the start of the lift.
   for (const [index, {x, y, base, caps}] of corners.entries()) {
     const mount = name === 'Arm Mount ' + (index + 1);
     const arm = name === 'Arm ' + (index + 1);
@@ -29,8 +30,8 @@ export function quadcopterOffset(name, amount) {
   switch (name) {
     case 'Fuselage Lid Front': return [0, 0, 165 * amount];
     case 'Fuselage Lid Rear': return [0, 68 * separate, 165 * amount];
-    case 'Battery 1': return [batterySpread, 0, 75 * amount];
-    case 'Battery 2': return [2 * Math.min(1, amount * 8) - batterySpread, 0, 75 * amount];
+    case 'Battery 1': return [batterySpread - 1.15 * Math.min(1, amount * 75), batteryRetreat, 75 * amount];
+    case 'Battery 2': return [1.0 * Math.min(1, amount * 75) - batterySpread, batteryRetreat, 75 * amount];
     case 'Power Module': return [0, 0, 65 * amount];
     case 'Tail': return [0, 68 * separate, 0];
     case 'FC Bed': return [0, 68 * separate - 8 * Math.min(1, amount * 8), 56 * amount];
