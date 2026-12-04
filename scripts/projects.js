@@ -13,22 +13,21 @@ export const projects = [
     description: "This view shows the ten airframe parts from my XP0 Part Studio. The fuselage, wing and aileron sections retain their exported positions. The exploded view separates them in two stages.",
     model: "xp0.mesh",
     assembly: "airframe",
-    camera: { yaw: 0.32, pitch: 0.84, distance: 210 },
+    camera: { yaw: -3 * Math.PI / 4, pitch: 0.615, distance: 210 },
     explodedZoom: 0.38,
   },
   {
     title: "Indexing Mechanism",
     description: "Two compliant arms bear against a 24-position cam. The animation approximates their inward deflection from the cam profile as the keyed carrier advances and settles into each detent.",
     model: "indexer.mesh", assembly: "indexer", focus: [0,-4,0],
-    camera: { yaw: 0.34, pitch: 0.99, distance: 134 }, explodedZoom: 0.42,
-    motionSeconds: 2.8,
+    camera: { yaw: Math.PI / 4, pitch: 0.615, distance: 134 }, explodedZoom: 0.42,
   },
   {
     title: "Watercolor Palette",
     description: "The hinged case holds two sliding drawers and a removable tray. Under the palette, a separate plate covers the flask, threaded cap and cup.",
     model: "palette.mesh", assembly: "palette", focus: [-5,0,-9], openCenterX: -38,
     camera: { yaw: 0.88, pitch: 0.78, distance: 275 }, explodedZoom: 1.78,
-    motionSeconds: 6,
+    motionStages: [0.36, 0.75], stageRate: 10,
   },
   {
     title: "Civil Engineering Drawings",
@@ -41,16 +40,16 @@ export const projects = [
   {
     title: "Pocket Mirror",
     description: "The two halves close face to face with eight mating pairs of magnets. Opening the unmirrored half reveals the glass and the magnet pockets.",
-    model: "mirror.mesh", assembly: "mirror", focus: [2,0,9.8], openCenterX: 38,
+    model: "mirror.mesh", assembly: "mirror", focus: [2,0,9.8], openCenterX: 43,
     camera: { yaw: 0.43, pitch: 0.94, distance: 280 }, explodedZoom: 0.94,
-    motionSeconds: 3.5,
+    motionStages: [0.66], stageRate: 10,
   },
   {
     title: "Chopstick Jig",
     description: "The two halves register at a dovetail-shaped joint. The vertical release reveals the retaining profile before the halves separate along the jig’s length.",
     model: "jig.mesh", assembly: "jig", focus: [0,0,-4.5],
     camera: { yaw: 1.15, pitch: 0.75, distance: 620 }, explodedZoom: 0.12,
-    motionSeconds: 2.8,
+    motionStages: [0.62], stageRate: 12,
   },
 ];
 

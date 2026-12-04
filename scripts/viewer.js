@@ -118,12 +118,14 @@ async function start() {
     if (indexing) indexerSeconds += dt;
     const target = Number(expanded);
     const moving = amount !== target;
-    if (projects[index].motionSeconds && !reduced) {
-      const step = dt / projects[index].motionSeconds;
-      amount += Math.sign(target-amount) * Math.min(Math.abs(target-amount),step);
-    } else {
-      amount = reduced || Math.abs(target - amount) < .001 ? target : amount + (target - amount) * Math.min(1, dt * 6);
-    }
+    // Approach each stage with the gearbox response, including on reversal.
+    const { motionStages = [], stageRate = 6 } = projects[index];
+    const stop = expanded
+      ? motionStages.find(point => point > amount)
+      : motionStages.findLast(point => point < amount);
+    const goal = stop ?? target;
+    amount = reduced ? target : Math.abs(goal - amount) < .001 ? goal
+      : amount + (goal - amount) * Math.min(1, dt * stageRate);
     if (dirty || rotating || indexing || moving) {
       renderModel();
       dirty = false;

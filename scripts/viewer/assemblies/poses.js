@@ -22,8 +22,12 @@ function compose(parent, child) {
   return result;
 }
 
+function progress(amount, start, end) {
+  return Math.max(0, Math.min(1, (amount-start)/(end-start)));
+}
+
 function stage(amount, start, end) {
-  const t = Math.max(0, Math.min(1, (amount-start)/(end-start)));
+  const t = progress(amount, start, end);
   return t*t*(3-2*t);
 }
 
@@ -39,16 +43,16 @@ function indexer(id, amount, seconds) {
   const sample = fraction*(compression.length-1);
   const i = Math.min(Math.floor(sample),compression.length-2);
   const bend = (compression[i]+(sample-i)*(compression[i+1]-compression[i]))*(1-stage(amount,0.31,0.52));
-  if (id === 1) return {matrix: translate(0, 17*amount, 0)};
+  if (id === 1) return {matrix: translate(0, 23*amount, 0)};
   const seating = id === 2 ? 46.96 : 97.536;
-  const travel = id === 2 ? -2*amount : -20*amount;
+  const travel = id === 2 ? -2*amount : -26*amount;
   return {matrix: compose(translate(0, seating+travel, 0), rotateY(angle)), bend: id===2 ? bend : 0};
 }
 
 function palette(id, amount) {
-  const opening = stage(amount, 0, 0.36);
-  const strip = stage(amount, 0.36, 0.75);
-  const separate = stage(amount, 0.75, 1);
+  const opening = progress(amount, 0, 0.36);
+  const strip = progress(amount, 0.36, 0.75);
+  const separate = progress(amount, 0.75, 1);
   const hingeX = -30.15;
   if (id === 1) return {matrix: identity};
   if (id === 6) return {matrix: translate(0,0,-12*opening)};
@@ -56,34 +60,34 @@ function palette(id, amount) {
     const drop = -28*opening;
     if (id === 7) {
       // Follow the thread lead until the plug clears, then withdraw straight.
-      const turns = 3*stage(amount,0.36,0.65);
-      const axial = -2.5*turns - 12*stage(amount,0.65,0.75);
+      const turns = 3*progress(amount,0.36,0.65);
+      const axial = -2.5*turns - 12*progress(amount,0.65,0.75);
       return {matrix: compose(translate(0,axial,drop),rotateY(-2*Math.PI*turns,-1.10,-32.49))};
     }
     return {matrix: translate(0,id === 8 ? 28*strip : 0,drop)};
   }
-  if (id === 10) return {matrix: translate(0,94*strip,0)};
+  if (id === 10) return {matrix: translate(0,102*strip,0)};
   const lid = compose(translate(-22*separate,0,12*separate),rotateY(-Math.PI*0.90*opening,hingeX,0));
-  if (id === 3) return {matrix: compose(lid,translate(0,0,-18*separate))};
+  if (id === 3) return {matrix: compose(lid,translate(0,0,-24*separate))};
   if (id === 4 || id === 5) {
-    return {matrix: compose(lid,translate(0,(id === 4 ? -1 : 1)*104*strip,0))};
+    return {matrix: compose(lid,translate(0,(id === 4 ? -1 : 1)*112*strip,0))};
   }
   return {matrix: lid};
 }
 
 function mirror(id, amount) {
   const lid = id >= 11;
-  const open = stage(amount,0,0.66);
-  const lift = stage(amount,0.66,1);
+  const open = progress(amount,0,0.66);
+  const lift = progress(amount,0.66,1);
   const height = id === 2 ? 24 : (id===1 || id===11 ? 0 : 12);
   const carried = translate(0,0,height*lift);
   // The exported halves meet at x=40. The mating face is at z=9.8.
-  return {matrix: lid ? compose(rotateY(-Math.PI*(1-open),40,9.8),carried) : carried};
+  return {matrix: lid ? compose(translate(10*lift,0,0),compose(rotateY(-Math.PI*(1-open),40,9.8),carried)) : carried};
 }
 
 function jig(id, amount) {
   const direction = id === 1 ? 1 : -1;
-  return {matrix: translate(0,direction*12*stage(amount,0.62,1),direction*9*stage(amount,0,0.62))};
+  return {matrix: translate(0,direction*18*progress(amount,0.62,1),direction*9*progress(amount,0,0.62))};
 }
 
 const poses = {indexer, palette, mirror, jig};
@@ -98,10 +102,6 @@ export function displayPose(project, part, amount, seconds) {
   const shift = stage(amount,0,0.66);
   const x = project.focus[0] + (project.openCenterX || 0)*shift;
   const [,y,z] = project.focus;
-  let view = translate(-x,-17-y,-z);
-  if (project.assembly === 'indexer') {
-    // Look through the spoked carrier toward the two flexing contact pads.
-    view = compose(translate(0,-17,0),[1,0,0,0, 0,0,-1,0, 0,1,0,0, 0,0,y,1]);
-  }
+  const view = translate(-x,-17-y,-z);
   return {...pose,matrix:compose(view,pose.matrix)};
 }

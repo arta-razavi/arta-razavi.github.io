@@ -79,21 +79,29 @@ function rotationRatio(name) {
   return 0;
 }
 
-function assemblyColor(assembly,id) {
-  const shell = [0.57,0.65,0.70], metal = [0.76,0.78,0.80], red = [0.83,0.23,0.21];
-  if (assembly === 'indexer') return id === 2 ? red : (id === 3 ? shell : metal);
-  if (assembly === 'mirror') return id === 2 ? [0.80,0.87,0.91] : (id === 1 || id === 11 ? shell : metal);
-  if (assembly === 'jig') return id === 1 ? shell : [0.72,0.55,0.42];
-  if (id === 4 || id === 5) return [0.69,0.46,0.38];
-  if (id === 3 || id === 10 || id === 7) return metal;
-  return id === 9 ? [0.43,0.54,0.55] : shell;
+// Use the airframe finish for cases, moving components and accent parts.
+const finishes = {
+  graphite: [0.4, 0.47, 0.52],
+  steel: [0.58, 0.65, 0.7],
+  silver: [0.72, 0.72, 0.72],
+  red: [0.8, 0.22, 0.18],
+};
+
+function assemblyColor(assembly, id) {
+  const {graphite, steel, silver, red} = finishes;
+  if (assembly === 'indexer') return id === 2 ? red : (id === 3 ? steel : graphite);
+  if (assembly === 'mirror') return id === 1 ? graphite : (id === 11 ? steel : silver);
+  if (assembly === 'jig') return id === 1 ? graphite : red;
+  if (id === 4 || id === 5) return red;
+  if (id === 3 || id === 7 || id === 10) return silver;
+  return id === 1 || id === 9 ? graphite : steel;
 }
 
 function partColor(part, isAirframe, darkMode) {
   if (isAirframe) {
-    if (part.name.startsWith("AR")) return [0.8, 0.22, 0.18];
-    if (part.name.startsWith("F")) return [0.4, 0.47, 0.52];
-    return [0.58, 0.65, 0.7];
+    if (part.name.startsWith("AR")) return finishes.red;
+    if (part.name.startsWith("F")) return finishes.graphite;
+    return finishes.steel;
   }
   if (part.gear) return darkMode ? [1, 0.27, 0.27] : [0.84, 0.1, 0.13];
   const gray = part.housing ? 0.72 : 0.53;
