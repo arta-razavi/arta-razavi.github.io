@@ -78,7 +78,7 @@ nav{row-gap:6px}
 .vp{isolation:isolate}
 .project-track,.project-slide{position:absolute;inset:0}
 .project-slide{overflow:hidden}
-.project-title{position:absolute;z-index:0;inset:auto 5% 5%;text-align:right;margin:0;color:var(--mute);font-size:clamp(18px,2.4vw,30px);font-weight:600;line-height:1.08;letter-spacing:-.035em;text-wrap:balance;pointer-events:none}
+.project-title{position:absolute;z-index:0;inset:auto 5% 5%;text-align:left;margin:0;color:var(--mute);font-size:clamp(18px,2.4vw,30px);font-weight:600;line-height:1.08;letter-spacing:-.035em;text-wrap:balance;pointer-events:none}
 .vp canvas{touch-action:none;z-index:1}
 .about figure img,.making img,.figs img{height:auto}
 @media(max-width:700px){.portfolio-columns{grid-template-columns:1fr;gap:0}.portfolio-columns section{padding:36px 0}}
@@ -98,24 +98,39 @@ dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:
 .open-viewer:focus-visible{outline-offset:-5px;border-radius:inherit}
 .wrap:has(.expanded){max-width:1600px}
 .hero.expanded{grid-template-columns:minmax(0,1fr);min-height:100svh;padding:0 0 16px;gap:16px;align-content:start}
-.expanded .identity{display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding:18px 0;border-bottom:1px solid var(--line)}
+.expanded .identity{display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding:18px 0;position:relative}
 .expanded .kick{flex:none;margin:0;font-size:clamp(12px,1.15vw,16px);line-height:1;letter-spacing:-.02em}
 .expanded .kick span{display:block;text-transform:capitalize;width:max-content}
 .expanded h1{flex:none;margin:0;font-size:clamp(30px,2.95vw,42px);line-height:1;white-space:nowrap}
 .expanded .role{margin:0;font-size:clamp(14px,1.25vw,18px)}
 .expanded .lede{display:none}
-.expanded nav{display:flex;margin-left:auto;gap:20px}
-.expanded nav a{padding:5px 0;color:var(--ink);text-decoration:underline;text-underline-offset:.25em;text-decoration-color:var(--line)}
-.expanded nav a:hover{text-decoration-color:var(--accent)}
+.expanded nav{display:flex;margin-left:auto;gap:8px;flex-wrap:nowrap}
+.short-role,.expanded .full-role,.viewer-controls{display:none}
+.expanded .short-role{display:block;line-height:1.05}
+.expanded .identity::after{content:"";position:absolute;bottom:0;left:calc((100% - 100vw)/2);width:100vw;height:1px;background:var(--line);transform-origin:left}
+.expanded .viewer-controls{display:flex;position:absolute;z-index:3;bottom:clamp(12px,2.5vh,24px);left:50%;transform:translateX(-50%);gap:6px}
+.viewer-controls button,.expanded nav a{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;font-size:clamp(13px,1.1vw,16px);font-weight:600;letter-spacing:-.035em;line-height:1.1;color:var(--mute);text-decoration:none;background:var(--bg);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:8px clamp(9px,1.3vw,18px);cursor:pointer}
+.viewer-controls button:hover,.expanded nav a:hover{border-color:var(--mute)}
+.expanded .vp{container-type:inline-size}
+.expanded .project-title{left:clamp(14px,2vw,32px);right:auto;bottom:22px;max-width:calc(50% - 200px)}
+@container(max-width:880px){.expanded .project-title{max-width:90%;bottom:74px}}
+@media(prefers-reduced-motion:no-preference){
+ .expanded .identity::after{animation:draw-divider 560ms 640ms cubic-bezier(.35,0,.2,1) backwards}
+ .expanded nav{animation:deliver-links 510ms 990ms cubic-bezier(.22,.7,.18,1) backwards}
+ .expanded .viewer-controls{animation:show-controls 220ms 620ms backwards}
+}
+@keyframes draw-divider{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes deliver-links{from{transform:translateX(-60vw);opacity:0}22%{opacity:1}to{transform:none;opacity:1}}
+@keyframes show-controls{from{opacity:0}to{opacity:1}}
 .expanded #showcase{transition:none;transform:none}
-.expanded .vp{height:clamp(230px,calc(100svh - 166px),1080px);aspect-ratio:auto}
+.expanded .vp{height:clamp(230px,calc(100svh - 116px),1080px);aspect-ratio:auto}
 .expanded .vc{justify-content:center}
 @media(max-width:740px){
  .expanded .identity{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:10px 14px;padding:14px 0}
  .expanded .role{grid-column:1 / 3}
  .expanded nav{grid-row:2;grid-column:3;gap:12px;font-size:14px}
  .expanded h1{grid-column:2 / 4;justify-self:start}
- .expanded .vp{height:clamp(240px,calc(100svh - 190px),900px)}
+ .expanded .vp{height:clamp(240px,calc(100svh - 154px),900px)}
 }
 @media(max-width:410px){
  .wrap:has(.expanded){padding-inline:12px}
@@ -130,14 +145,15 @@ dialog::backdrop{background:#0007}dialog button{float:right}dialog h2{font-size:
 <header class="identity">
 <p class="kick"><span>Engineering</span> <span>portfolio</span></p>
 <h1>Arta Razavi</h1>
-<p class="role">Engineering Physics at UBC</p>
+<p class="role"><span class="full-role">Engineering Physics at UBC</span><span class="short-role">Eng Phys<br>@ UBC</span></p>
 <p class="lede">I’m a third-year student designing, building, and testing my ideas.</p>
 <nav aria-label="Portfolio links"><a href="mailto:artarazavi444@gmail.com?subject=R%C3%A9sum%C3%A9%20request">Request résumé</a><a href="mailto:artarazavi444@gmail.com">Contact</a></nav>
 </header>
 <div id="showcase">
-<div class="vp" id="vp"><div class="project-track"><div class="project-slide"><h2 class="project-title">25:1 Dual-Stage Planetary Gearbox</h2></div></div><button class="open-viewer" type="button" aria-label="Expand project viewer"></button></div>
-<div class="project-bar">
-<div class="vc"><button id="prev" aria-label="Previous project">‹</button><button id="next" aria-label="Next project">›</button><button id="exp" aria-pressed="false">Explode</button><button id="more">Read more</button></div></div>
+<div class="vp" id="vp"><div class="project-track"><div class="project-slide"><h2 class="project-title">25:1 Dual-Stage Planetary Gearbox</h2></div></div><button class="open-viewer" type="button" aria-label="Expand project viewer"></button>
+<div class="viewer-controls" role="group" aria-label="Project controls">
+<button id="exp" aria-pressed="false">Explode</button><button id="more">Read more</button><button id="next">Next project</button>
+</div></div>
 <dialog id="info"><button id="close-info">Close</button><h2></h2><p></p></dialog>
 </div>
 </div>

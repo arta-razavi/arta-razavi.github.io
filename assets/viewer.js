@@ -262,7 +262,6 @@ async function start() {
   }
   for(const event of ['pointerdown','keydown','wheel','click'])panel.addEventListener(event,interaction,{passive:true});
   panel.addEventListener('pointermove',e=>{if(e.buttons)interaction();});
-  document.querySelector('#prev').onclick=()=>switchProject(-1);
   document.querySelector('#next').onclick=()=>switchProject(1);
   explode.onclick=()=>setExpanded(!expanded);
   document.querySelector('#more').onclick=()=>{
