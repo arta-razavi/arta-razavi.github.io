@@ -259,13 +259,20 @@ async function start() {
     const action={ArrowLeft:()=>move(-6,0),ArrowRight:()=>move(6,0),ArrowUp:()=>move(0,6),ArrowDown:()=>move(0,-6),'+':()=>zoom(.9),'=':()=>zoom(.9),'-':()=>zoom(1.1)}[e.key];
     if(action){e.preventDefault();action();}
   };
-  new ResizeObserver(()=>{
+  function resize(){
     const ratio=software?Math.min(devicePixelRatio,540/viewport.clientWidth):Math.min(devicePixelRatio,2);
     canvas.width=Math.max(1,Math.round(viewport.clientWidth*ratio));
     canvas.height=Math.max(1,Math.round(viewport.clientHeight*ratio));
     if(gl)gl.viewport(0,0,canvas.width,canvas.height);
     redraw();
-  }).observe(viewport);
+  }
+  // Render once after both meshes are prepared. The entrance transform places
+  // the viewport offscreen, so intersection callbacks cannot start this frame.
+  resize();
+  cancelAnimationFrame(frame);
+  frame=0;
+  draw(performance.now());
+  new ResizeObserver(resize).observe(viewport);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;lastTime=0;redraw();}).observe(viewport);
   document.addEventListener('visibilitychange',()=>{lastTime=0;redraw();});
   dark.addEventListener('change',redraw);
